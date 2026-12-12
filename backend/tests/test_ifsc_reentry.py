@@ -2,10 +2,9 @@
 
 Both were met on the live application:
 
-* After "this IFSC code does not look like the bank you named" the customer
-  said the code again. The next box (the account number) was already being
-  asked, so the new code was refused as a bad account number and the old one
-  stayed on the form.
+* An IFSC code of another bank than the one named was kept on the form with
+  a warning. It is now refused after its yes and asked again; after three
+  tries the box is left blank, never printed wrong.
 * With a model key set, "HDFC123" was read back as "HDFC0001234": a code the
   customer never said.
 """
@@ -57,29 +56,40 @@ def _ifsc(engine: Any, sid: str) -> Any:
     return engine.get(sid).values.get("beneficiary_ifsc")
 
 
-def test_an_ifsc_said_again_after_the_warning_replaces_the_old_one(at_ifsc: tuple[Any, str]) -> None:
+def test_an_ifsc_of_another_bank_is_asked_again_and_never_kept(at_ifsc: tuple[Any, str]) -> None:
+    """The customer named State Bank of India: an HDFC code is refused after its yes."""
     engine, sid = at_ifsc
     engine.run_turn(sid, "HDFC0001234", None, "typed")
-    warned = engine.run_turn(sid, YES, None, "typed")
-    assert warned.current_field == "beneficiary_account_no"
-    assert _ifsc(engine, sid) == "HDFC0001234"
+    refused = engine.run_turn(sid, YES, None, "typed")
+    assert refused.current_field == "beneficiary_ifsc" and not refused.needs_confirm
+    assert "HDFC Bank" in refused.agent_text
+    assert _ifsc(engine, sid) in (None, "")
 
     again = engine.run_turn(sid, "SBIN0005678", None, "typed")
     assert again.current_field == "beneficiary_ifsc" and again.needs_confirm
-    assert "SBIN0005678" in again.agent_text
-
     back = engine.run_turn(sid, YES, None, "typed")
     assert _ifsc(engine, sid) == "SBIN0005678"
     assert back.current_field == "beneficiary_account_no"
 
 
+def test_after_three_tries_the_ifsc_box_is_left_blank(at_ifsc: tuple[Any, str]) -> None:
+    """Never stuck, never wrong: the box stays empty for the bank to fill in by hand."""
+    engine, sid = at_ifsc
+    for _ in range(3):
+        engine.run_turn(sid, "HDFC0001234", None, "typed")
+        reply = engine.run_turn(sid, YES, None, "typed")
+    assert _ifsc(engine, sid) in (None, "")
+    assert reply.current_field == "beneficiary_account_no"
+    assert "beneficiary_ifsc" in engine.get(sid).blank_by_choice
+
+
 def test_a_real_account_number_is_still_an_account_number(at_ifsc: tuple[Any, str]) -> None:
     engine, sid = at_ifsc
-    engine.run_turn(sid, "HDFC0001234", None, "typed")
+    engine.run_turn(sid, "SBIN0005678", None, "typed")
     engine.run_turn(sid, YES, None, "typed")
     reply = engine.run_turn(sid, "99887766554", None, "typed")
     assert reply.current_field == "beneficiary_account_no" and reply.needs_confirm
-    assert _ifsc(engine, sid) == "HDFC0001234"
+    assert _ifsc(engine, sid) == "SBIN0005678"
 
 
 def test_a_model_may_not_make_up_an_ifsc_code(at_ifsc: tuple[Any, str]) -> None:

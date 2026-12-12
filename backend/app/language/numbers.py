@@ -78,6 +78,33 @@ def _loose_table() -> dict[str, int]:
 
 
 _LOOSE_VALUES = _loose_table()
+
+# A recogniser often drops the joining mark or adds an "i" before "y":
+# "છયાસી", "છીયાસી", "છિયાસી" for "છ્યાસી" (86), "અઠયાસી" for "અઠ્યાસી" (88).
+# The skeleton key drops those too. It is the last try, after the exact and
+# the loose spelling, and a skeleton two numbers share is left out: never guess.
+_HALANT = re.compile(r"[્्]")
+_I_BEFORE_Y = re.compile(r"[િि](?=[યय])")
+
+
+def skeleton_key(token: str) -> str:
+    """The most tolerant form of a Gujarati or Hindi number word."""
+    return _HALANT.sub("", _I_BEFORE_Y.sub("", loose_key(token)))
+
+
+def _skeleton_table() -> dict[str, int]:
+    out: dict[str, int] = {}
+    clash: set[str] = set()
+    for word, value in WORD_VALUES.items():
+        if word.isascii():
+            continue
+        key = skeleton_key(word)
+        if out.setdefault(key, value) != value:
+            clash.add(key)
+    return {k: v for k, v in out.items() if k not in clash}
+
+
+_SKELETON_VALUES = _skeleton_table()
 _ROMAN = {fold(k): v for k, v in ROMAN_NUMBERS.items()}
 _ROMAN_HUNDRED = {fold(k) for k in ROMAN_HUNDRED_WORDS}
 _BEFORE_BARE = {fold(k) for k in BEFORE_BARE_MULTIPLIER}
@@ -105,6 +132,8 @@ def word_value(token: str) -> int | None:
     value = WORD_VALUES.get(token)
     if value is None and token and not token.isascii():
         value = _LOOSE_VALUES.get(loose_key(token))
+        if value is None:
+            value = _SKELETON_VALUES.get(skeleton_key(token))
     return value
 
 

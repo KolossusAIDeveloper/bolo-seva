@@ -44,6 +44,9 @@ def next_step(session: SessionState, plan: Plan | None, channels_ready: bool = F
         return Step(AgentState.EXPLAIN_PRODUCT)
     if session.pending is not None:
         return Step(AgentState.FILLING, session.pending.field_id)
+    first = session.ask_first
+    if first is not None and first in plan.required and session.values.get(first) in (None, ""):
+        return Step(AgentState.FILLING, first)
     field_id = plan.next_empty(session.values)
     if field_id is not None:
         return Step(AgentState.FILLING, field_id)

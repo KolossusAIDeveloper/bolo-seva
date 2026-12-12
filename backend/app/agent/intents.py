@@ -156,9 +156,15 @@ _HELP = _phrases([
 _CHANGE = {
     t[0]
     for t in _phrases([
-        "ના", "ખોટો", "ખોટું", "ખોટુ", "ખોટી", "બદલો", "બદલવો", "બદલવું", "સુધારો",
-        "नहीं", "गलत", "बदलो", "बदलना", "सुधारो",
-        "no", "wrong", "change", "fix", "edit", "incorrect",
+        "ના", "ખોટો", "ખોટું", "ખોટુ", "ખોટી", "ખોટા", "બદલો", "બદલવો", "બદલવું", "સુધારો",
+        # Every way the verb is said: "રકમ બદલવી છે", "નામ બદલી નાખો", "બદલવાનું છે".
+        "બદલવી", "બદલવા", "બદલવુ", "બદલી", "બદલાવો", "બદલાવવું", "બદલાવવી", "બદલાવવો", "બદલાવી",
+        "બદલવાનું", "બદલવાની", "બદલવાનો", "બદલવાના", "બદલાવવાનું", "બદલજો", "બદલાવજો",
+        "સુધારવું", "સુધારવી", "સુધારવો", "સુધારવા", "સુધારી", "સુધારજો", "સુધારવાનું", "ભૂલ", "ભૂલથી",
+        "ચેન્જ", "ચેંજ", "એડિટ",
+        "नहीं", "गलत", "ग़लत", "बदलो", "बदलना", "बदलनी", "बदलना", "बदल", "बदलिए", "बदलें", "बदलवा",
+        "सुधारो", "सुधारना", "सुधारिए", "चेंज", "भूल",
+        "no", "wrong", "change", "fix", "edit", "incorrect", "correct", "update", "mistake",
         # Marathi: "चुकीचे" (wrong), "बदला" (change), "दुरुस्त करा" (correct it)
         "नाही", "चूक", "चुक", "चुकीचे", "चुकीचं", "चुकीचा", "चुकीची", "चुकला", "चुकले", "चुकली",
         "बदला", "बदलायचे", "बदलायचं", "बदलायचा", "बदलायची", "दुरुस्त", "सुधारा",
@@ -355,6 +361,26 @@ def match_field_by_label(
     return (winners[0] if len(winners) == 1 else None), top
 
 
+# Words that only frame a request ("my ... is ..."): they name no box.
+_FRAME_WORDS = {
+    t[0]
+    for t in _phrases([
+        "છે", "નથી", "મારો", "મારી", "મારું", "મારુ", "મારા", "તો", "કરો", "કરવું", "કરવો", "કરવી", "નાખો", "આપો",
+        "है", "हैं", "मेरा", "मेरी", "मेरे", "करो", "करना", "दो", "आहे", "माझा", "माझी", "माझे", "करा",
+        "my", "is", "the", "it", "please", "to", "want", "i",
+    ])
+}
+
+
+def box_named(text: str, fields: Sequence[FieldDef]) -> str | None:
+    """The one box a sentence names, in full or in part, or None. "મારું નામ સુરેશ છે" names the name box."""
+    toks = [w for w in tokens(text) if w not in _CHANGE and w not in _FRAME_WORDS]
+    if not toks or not fields:
+        return None
+    field_id, _ = match_field_by_label(toks, fields, whole=True)
+    return field_id or match_field_by_label(toks, fields)[0]
+
+
 def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool = False) -> Intent:
     """``answering``: the customer is giving the value of a box (no read-back open).
 
@@ -383,16 +409,26 @@ def detect_intent(text: str, fields: Sequence[FieldDef] = (), *, answering: bool
     if _any_phrase(_STOP, toks) and len(toks) <= 3:
         return Intent(IntentKind.STOP)
 
-    # A short request naming the bank or the form with a change word: "બેંક બદલો".
-    strong_change = _CHANGE - _WEAK_CHANGE
-    if len(toks) <= 4 and (_FORM_WORDS & set(toks)) and ((strong_change | _OTHER_WORDS) & set(toks)):
-        return Intent(IntentKind.CHANGE_FORM)
-
     change = _CHANGE & set(toks)
     if answering:
         change -= _WEAK_CHANGE
+    box_words = [w for w in toks if w not in _CHANGE and w not in _FRAME_WORDS] or toks
+    named, named_score = match_field_by_label(box_words, fields, whole=True) if change and fields else (None, 0)
+
+    # A short request naming the bank or the form with a change word: "બેંક બદલો".
+    # Not when it names a box of the form in full: "તેમની બેંક બદલો" is the payee's bank.
+    strong_change = _CHANGE - _WEAK_CHANGE
+    if len(toks) <= 4 and (_FORM_WORDS & set(toks)) and ((strong_change | _OTHER_WORDS) & set(toks)):
+        if not (named and named_score >= 10):
+            return Intent(IntentKind.CHANGE_FORM)
+
     if change and fields:
-        field_id, score = match_field_by_label(toks, fields, whole=True)
+        field_id, score = named, named_score
+        if not score and match_field_by_label(box_words, fields)[1] and (short or not answering):
+            # Part of a label: "રકમ બદલો" for "મોકલવાની રકમ". No box is opened on half a
+            # name: the box it fits is asked about with a yes or no ("do you want to
+            # change the amount?"), unless the new value is in the same words.
+            return Intent(IntentKind.CORRECTION, field_id=None)
         # While answering, a long sentence is a correction only if it names a box in full.
         if score and (not answering or short or score >= 10):
             return Intent(IntentKind.CORRECTION, field_id=field_id)

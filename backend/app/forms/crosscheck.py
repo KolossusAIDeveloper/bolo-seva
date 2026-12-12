@@ -79,28 +79,80 @@ _ALL_STATES = sorted({name for names in _PIN_STATES.values() for name in names},
 # The first four letters of an IFSC code name the bank. Words that must appear
 # in the bank's name for the two to agree. Only large banks; an unknown code
 # is never judged.
+# The first four letters of an IFSC code name the bank. The words are how a
+# customer names that bank, in English and as Gujarati, Hindi and Marathi
+# speakers write it; a name is matched as whole words after folding. A bank
+# not listed here is never judged: an unknown pair is let through, not refused.
 _IFSC_BANKS: dict[str, tuple[str, ...]] = {
-    "SBIN": ("state bank", "sbi"),
-    "BARB": ("baroda", "bob"),
-    "PUNB": ("punjab national", "pnb"),
-    "CNRB": ("canara",),
-    "UBIN": ("union bank",),
-    "BKID": ("bank of india", "boi"),
-    "IDIB": ("indian bank",),
-    "CBIN": ("central bank",),
-    "IOBA": ("indian overseas", "iob"),
-    "UCBA": ("uco",),
-    "MAHB": ("maharashtra",),
-    "PSIB": ("punjab and sind", "punjab & sind"),
-    "HDFC": ("hdfc",),
-    "ICIC": ("icici",),
-    "UTIB": ("axis",),
-    "KKBK": ("kotak",),
-    "YESB": ("yes bank", "yes"),
-    "INDB": ("indusind",),
-    "IDFB": ("idfc",),
-    "FDRL": ("federal",),
+    "SBIN": ("state bank", "sbi", "સ્ટેટ બેંક", "સ્ટેટ બેન્ક", "એસબીઆઈ", "स्टेट बैंक", "एसबीआई", "स्टेट बँक"),
+    "BARB": ("baroda", "bob", "બરોડા", "बड़ौदा", "बडौदा", "बरोडा", "बडोदा"),
+    "PUNB": ("punjab national", "pnb", "પંજાબ નેશનલ", "पंजाब नेशनल"),
+    "CNRB": ("canara", "કેનેરા", "केनरा", "कॅनरा"),
+    "UBIN": ("union bank", "યુનિયન બેંક", "યુનિયન બેન્ક", "यूनियन बैंक", "युनियन बँक"),
+    "BKID": ("bank of india", "boi", "બેંક ઓફ ઇન્ડિયા", "બેન્ક ઓફ ઇન્ડિયા", "बैंक ऑफ इंडिया", "बँक ऑफ इंडिया"),
+    "IDIB": ("indian bank", "ઇન્ડિયન બેંક", "इंडियन बैंक"),
+    "CBIN": ("central bank", "સેન્ટ્રલ બેંક", "सेंट्रल बैंक", "सेंट्रल बँक"),
+    "IOBA": ("indian overseas", "iob", "ઇન્ડિયન ઓવરસીઝ", "इंडियन ओवरसीज"),
+    "UCBA": ("uco", "યુકો", "यूको"),
+    "MAHB": ("maharashtra", "મહારાષ્ટ્ર", "महाराष्ट्र"),
+    "PSIB": ("punjab and sind", "punjab & sind", "punjab sind"),
+    "HDFC": ("hdfc", "એચડીએફસી", "एचडीएफसी"),
+    "ICIC": ("icici", "આઈસીઆઈસીઆઈ", "आईसीआईसीआई"),
+    "UTIB": ("axis", "એક્સિસ", "ઍક્સિસ", "एक्सिस", "ऍक्सिस"),
+    "KKBK": ("kotak", "કોટક", "कोटक"),
+    "YESB": ("yes bank", "yes", "યસ બેંક", "यस बैंक", "येस बँक"),
+    "INDB": ("indusind", "ઇન્ડસઇન્ડ", "इंडसइंड"),
+    "IDFB": ("idfc", "આઈડીએફસી", "आईडीएफसी"),
+    "FDRL": ("federal", "ફેડરલ", "फेडरल"),
+    "IBKL": ("idbi", "આઈડીબીઆઈ", "आईडीबीआई"),
+    "RATN": ("rbl", "ratnakar"),
+    "DCBL": ("dcb",),
+    "AUBL": ("au small", "au bank", "એયુ"),
+    "BDBL": ("bandhan", "બંધન", "बंधन"),
+    "KCCB": ("kalupur", "કાલુપુર"),
+    "GSCB": ("gujarat state co", "ગુજરાત સ્ટેટ કો"),
+    "SRCB": ("saraswat", "સારસ્વત", "सारस्वत"),
+    "BGGB": ("baroda gujarat gramin", "બરોડા ગુજરાત ગ્રામીણ"),
+    "ESFB": ("equitas",),
+    "UJVN": ("ujjivan",),
+    "KARB": ("karnataka bank",),
+    "KVBL": ("karur",),
+    "SIBL": ("south indian",),
+    "TMBL": ("tamilnad",),
+    "JAKA": ("jammu", "j&k"),
+    "IPOS": ("india post", "post office", "ippb", "પોસ્ટ", "पोस्ट"),
+    "AIRP": ("airtel", "એરટેલ", "एयरटेल"),
+    "PYTM": ("paytm", "પેટીએમ", "पेटीएम"),
+    "FINO": ("fino",),
 }
+# The name said back to the customer: "this IFSC code is of HDFC Bank".
+IFSC_BANK_NAMES: dict[str, str] = {
+    "SBIN": "State Bank of India", "BARB": "Bank of Baroda", "PUNB": "Punjab National Bank",
+    "CNRB": "Canara Bank", "UBIN": "Union Bank of India", "BKID": "Bank of India", "IDIB": "Indian Bank",
+    "CBIN": "Central Bank of India", "IOBA": "Indian Overseas Bank", "UCBA": "UCO Bank",
+    "MAHB": "Bank of Maharashtra", "PSIB": "Punjab & Sind Bank", "HDFC": "HDFC Bank", "ICIC": "ICICI Bank",
+    "UTIB": "Axis Bank", "KKBK": "Kotak Mahindra Bank", "YESB": "Yes Bank", "INDB": "IndusInd Bank",
+    "IDFB": "IDFC First Bank", "FDRL": "Federal Bank", "IBKL": "IDBI Bank", "RATN": "RBL Bank",
+    "DCBL": "DCB Bank", "AUBL": "AU Small Finance Bank", "BDBL": "Bandhan Bank", "KCCB": "Kalupur Bank",
+    "GSCB": "Gujarat State Co-operative Bank", "SRCB": "Saraswat Bank", "BGGB": "Baroda Gujarat Gramin Bank",
+    "ESFB": "Equitas Bank", "UJVN": "Ujjivan Bank", "KARB": "Karnataka Bank", "KVBL": "Karur Vysya Bank",
+    "SIBL": "South Indian Bank", "TMBL": "Tamilnad Mercantile Bank", "JAKA": "J&K Bank",
+    "IPOS": "India Post Payments Bank", "AIRP": "Airtel Payments Bank", "PYTM": "Paytm Payments Bank",
+    "FINO": "Fino Payments Bank",
+}
+
+
+def ifsc_bank_name(code: object) -> str | None:
+    """The bank an IFSC code belongs to, by its first four letters; None when not known."""
+    return IFSC_BANK_NAMES.get(str(code or "")[:4].upper())
+
+
+def ifsc_partner(pack: FormPack, ifsc: FieldDef) -> FieldDef | None:
+    """The box that names the bank of this IFSC code: "beneficiary_bank" for "beneficiary_ifsc"."""
+    stem = re.sub(r"ifsc.*$", "", ifsc.id)
+    names = (f"{stem}bank", f"{stem}bank_name", f"{stem}bank_name_full")
+    return next((f for name in names if (f := pack.fieldmap.get(name)) is not None), None)
+
 
 
 def _date(value: FieldValue) -> dt.date | None:
@@ -192,25 +244,69 @@ def _check_pin_state(pack, values, out: list[CrossFinding]) -> None:
             )
 
 
+def _fold_any(text: FieldValue) -> str:
+    """Like ``_fold`` but keeps every script: a bank name may be written in Gujarati."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFC", str(text)).lower()
+    return " ".join(re.sub(r"[^\w&\u0900-\u0aff]+", " ", text).split())
+
+
+# "Bank of India" is inside the names of three other banks.
+_NOT_BANK_OF_INDIA = re.compile(r"(state|central|union|સ્ટેટ|સેન્ટ્રલ|યુનિયન|स्टेट|सेंट्रल|यूनियन|युनियन)\s+(bank|બેંક|બેન્ક|बैंक|बँक)\s+(of|ઓફ|ऑफ)\s+(india|ઇન્ડિયા|इंडिया)")
+
+
+def _names_bank(said: str, words: tuple[str, ...]) -> bool:
+    said = _fold_any(said)
+    if words is _IFSC_BANKS["BKID"] and _NOT_BANK_OF_INDIA.search(said):
+        return False
+    return any(
+        (w := _fold_any(word)) and re.search(rf"(?<![\w\u0900-\u0aff]){re.escape(w)}", said) for word in words
+    )
+
+
 def _check_ifsc_bank(pack, values, out: list[CrossFinding]) -> None:
+    """An IFSC code of one bank next to the name of another: a blocker.
+
+    The code goes to the bank as it is written, and money sent with a wrong
+    IFSC code goes astray or comes back. So the pair is never printed: one of
+    the two is asked again. Without a box for the bank, a form of one bank
+    (a Bank of Baroda consent form) wants a branch of that bank.
+    """
     for ifsc in _filled(pack, values, FieldType.IFSC):
-        stem = re.sub(r"ifsc.*$", "", ifsc.id)
-        partner = next(
-            (f for name in (f"{stem}bank", f"{stem}bank_name") if (f := pack.fieldmap.get(name)) is not None), None
-        )
-        words = _IFSC_BANKS.get(str(values[ifsc.id])[:4].upper())
-        said = _fold(values.get(partner.id)) if partner is not None and values.get(partner.id) else ""
-        if not said or words is None:
+        code = str(values[ifsc.id])[:4].upper()
+        words = _IFSC_BANKS.get(code)
+        partner = ifsc_partner(pack, ifsc)
+        if partner is not None:
+            if words is None:
+                continue  # a bank we do not know: never refused on a guess
+            said = str(values.get(partner.id) or "")
+            if said.strip() and not _names_bank(said, words):
+                out.append(
+                    CrossFinding(
+                        "ifsc_bank_mismatch",
+                        "blocker",
+                        (ifsc.id, partner.id),
+                        f"{ifsc.label.en} belongs to another bank than {partner.label.en}.",
+                    )
+                )
             continue
-        if not any(re.search(rf"\b{re.escape(w)}\b", said) for w in words):
+        own = pack.source.bank.code.upper() if pack.source and pack.source.bank else ""
+        if own in _IFSC_BANKS and code != own and _own_branch(ifsc):
             out.append(
                 CrossFinding(
-                    "ifsc_bank_mismatch",
-                    "warning",
-                    (ifsc.id, partner.id),
-                    f"{ifsc.label.en} belongs to another bank than {partner.label.en}.",
+                    "ifsc_other_bank",
+                    "blocker",
+                    (ifsc.id,),
+                    f"{ifsc.label.en} is not a code of this form's bank.",
                 )
             )
+
+
+def _own_branch(ifsc: FieldDef) -> bool:
+    """True for the customer's own branch of the form's bank, not a payee's code."""
+    text = " ".join(x for x in (ifsc.id, ifsc.label.en or "") if x).lower()
+    return not re.search(r"beneficiar|payee|receiv|their|other|nominee", text)
 
 
 def _check_same_account(pack, values, out: list[CrossFinding]) -> None:

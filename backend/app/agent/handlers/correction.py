@@ -318,6 +318,7 @@ class CorrectionMixin:
         # Named for a correction: it is asked now, even if it was left empty or put off before.
         s.blank_by_choice = [i for i in s.blank_by_choice if i != field_id]
         s.deferred = [i for i in s.deferred if i != field_id]
+        s.ask_first = field_id  # the box asked to change is the next question, whatever else is empty
         s.values.pop(field_id, None)
         s.originals.pop(field_id, None)
         s.retries.pop(field_id, None)
@@ -424,6 +425,7 @@ class CorrectionMixin:
         s.forced_by_plan.clear()
         # The next form is a new form: when it is finished it is counted on its own.
         s.counted = False
+        s.ask_first = None
         s.pending_queue = []
         s.extra_fields.clear()
         s.said.clear()

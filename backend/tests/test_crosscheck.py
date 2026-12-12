@@ -77,11 +77,37 @@ def test_an_ifsc_of_the_named_bank_is_fine(neft) -> None:
     assert _codes(neft, {"beneficiary_ifsc": "BARB0ANANDX", "beneficiary_bank": "BANK OF BARODA"}) == []
 
 
-def test_an_ifsc_of_another_bank_is_a_warning(neft) -> None:
+def test_an_ifsc_of_another_bank_is_a_blocker(neft) -> None:
+    """A wrong IFSC code sends the money astray: the pair is never printed."""
     found = crosscheck.run(
         neft, {"beneficiary_ifsc": "HDFC0001234", "beneficiary_bank": "STATE BANK OF INDIA"}, today=TODAY
     )
-    assert [(f.code, f.severity) for f in found] == [("ifsc_bank_mismatch", "warning")]
+    assert [(f.code, f.severity) for f in found] == [("ifsc_bank_mismatch", "blocker")]
+
+
+@pytest.mark.parametrize(
+    ("code", "bank", "agrees"),
+    [
+        ("SBIN0005678", "STATE BANK OF INDIA", True),
+        ("SBIN0005678", "સ્ટેટ બેંક ઓફ ઇન્ડિયા", True),  # the name as the customer wrote it
+        ("BARB0ANANDX", "બેંક ઓફ બરોડા", True),
+        ("HDFC0001234", "એચડીએફસી બેંક", True),
+        ("BKID0001234", "BANK OF INDIA", True),
+        ("BKID0001234", "STATE BANK OF INDIA", False),  # "bank of india" is inside another bank's name
+        ("SBIN0005678", "HDFC BANK", False),
+    ],
+)
+def test_the_bank_of_an_ifsc_is_read_in_any_script(neft, code: str, bank: str, agrees: bool) -> None:
+    found = _codes(neft, {"beneficiary_ifsc": code, "beneficiary_bank": bank})
+    assert (found == []) is agrees
+
+
+def test_a_bank_form_wants_a_branch_of_that_bank() -> None:
+    """A Bank of Baroda consent form has no bank box: its IFSC code must be Bank of Baroda's."""
+    pack = load_all(PACKS_DIR).get("bob_pmjjby_consent")
+    assert _codes(pack, {"ifsc": "BARB0ANANDX"}) == []
+    assert _codes(pack, {"ifsc": "SBIN0005678"}) == ["ifsc_other_bank"]
+    assert _codes(pack, {"ifsc": "ZZZZ0001234"}) == ["ifsc_other_bank"]
 
 
 def test_an_unknown_bank_code_is_never_judged(neft) -> None:
@@ -252,8 +278,9 @@ def test_a_wrong_ifsc_for_the_bank_is_said_after_its_yes() -> None:
     )
     engine.run_turn(sid, "HDFC0001234", None, "typed")
     r = engine.run_turn(sid, "yes", None, "typed")
-    assert t("cross_ifsc_bank_mismatch", Language.EN) in r.agent_text
-    assert engine.get(sid).values["beneficiary_ifsc"] == "HDFC0001234"
+    assert "HDFC Bank" in r.agent_text and "STATE BANK OF INDIA" in r.agent_text
+    assert "beneficiary_ifsc" not in engine.get(sid).values  # never kept, never printed
+    assert r.current_field == "beneficiary_ifsc"  # asked again at once
 
 
 def test_the_types_the_checks_rely_on_exist_in_the_bundled_forms(bob, neft) -> None:

@@ -104,6 +104,8 @@ class SessionState(BaseModel):
     values: dict[str, FieldValue] = Field(default_factory=dict)
     originals: dict[str, str] = Field(default_factory=dict)
     current_field: str | None = None
+    # The box the customer just asked to change: asked next, before any other empty box.
+    ask_first: str | None = None
     pending: PendingValue | None = None
     awaiting: Awaiting = Awaiting.NOTHING
     # Boxes the customer's words fit, best first, while "do you want to change <box>?" is open.

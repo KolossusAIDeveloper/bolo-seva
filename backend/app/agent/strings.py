@@ -669,11 +669,32 @@ S: dict[str, dict[str, str]] = {
         "mr": "लक्ष द्या: हा पिन कोड तुम्ही सांगितलेल्या राज्याचा वाटत नाही. चुकला असेल तर 'पिन कोड बदला' म्हणा.",
         "en": "Please note: this PIN code does not look like one of the state you gave. If it is wrong, say 'change the PIN code'.",
     },
+    # The IFSC code is emptied and asked again: it does not belong to the bank named.
     "cross_ifsc_bank_mismatch": {
-        "gu": "ધ્યાન આપો: આ IFSC કોડ તમે કહેલી બેંકનો નથી લાગતો. પાસબુક કે ચેકમાં જોઈ લો.",
-        "hi": "ध्यान दें: यह IFSC कोड आपके बताए बैंक का नहीं लगता। पासबुक या चेक में देख लें।",
-        "mr": "लक्ष द्या: हा IFSC कोड तुम्ही सांगितलेल्या बँकेचा वाटत नाही. पासबुक किंवा चेकवर बघून घ्या.",
-        "en": "Please note: this IFSC code does not look like the bank you named. Check it in the passbook or on a cheque.",
+        "gu": "આ IFSC કોડ {code_bank} નો છે, પણ બેંક {said} કહી છે. બંને એક જ બેંકના જોઈએ, એટલે આ કોડ ફોર્મમાં નહીં લખું. પાસબુક કે ચેકમાંથી સાચો IFSC કોડ કહો. બેંક ખોટી હોય તો '{bank_label} બદલો' કહો.",
+        "hi": "यह IFSC कोड {code_bank} का है, पर बैंक {said} बताया है। दोनों एक ही बैंक के होने चाहिए, इसलिए यह कोड फ़ॉर्म में नहीं लिखूँगा। पासबुक या चेक से सही IFSC कोड बताइए। बैंक ग़लत हो तो '{bank_label} बदलो' कहें।",
+        "mr": "हा IFSC कोड {code_bank} चा आहे, पण बँक {said} सांगितली आहे. दोन्ही एकाच बँकेचे हवेत, म्हणून हा कोड फॉर्मवर लिहिणार नाही. पासबुक किंवा चेकवरून योग्य IFSC कोड सांगा. बँक चुकली असेल तर '{bank_label} बदला' म्हणा.",
+        "en": "This IFSC code is of {code_bank}, but the bank you gave is {said}. Both must be the same bank, so I will not write this code on the form. Please read the right IFSC code from the passbook or a cheque. If the bank is wrong, say 'change {bank_label}'.",
+    },
+    # The bank box is emptied and asked again: it is not the bank of the IFSC code already given.
+    "cross_ifsc_bank_mismatch_bank": {
+        "gu": "IFSC કોડ {code} {code_bank} નો છે, પણ તમે બેંક {said} કહી. બંને એક જ બેંકના જોઈએ. સાચી બેંક કહો. IFSC કોડ ખોટો હોય તો 'IFSC બદલો' કહો.",
+        "hi": "IFSC कोड {code} {code_bank} का है, पर आपने बैंक {said} बताया। दोनों एक ही बैंक के होने चाहिए। सही बैंक बताइए। IFSC कोड ग़लत हो तो 'IFSC बदलो' कहें।",
+        "mr": "IFSC कोड {code} {code_bank} चा आहे, पण तुम्ही बँक {said} सांगितली. दोन्ही एकाच बँकेचे हवेत. योग्य बँक सांगा. IFSC कोड चुकला असेल तर 'IFSC बदला' म्हणा.",
+        "en": "The IFSC code {code} is of {code_bank}, but you said the bank is {said}. Both must be the same bank. Please say the right bank. If the IFSC code is wrong, say 'change IFSC'.",
+    },
+    "cross_ifsc_left_blank": {
+        "gu": "IFSC કોડ અને બેંક હજી મેળ ખાતા નથી, એટલે IFSC કોડનું ખાનું ખાલી રાખું છું. ખોટો કોડ નહીં લખું. બેંકમાં સાચો કોડ લખાવી લેજો. આગળ વધીએ.",
+        "hi": "IFSC कोड और बैंक अब भी मेल नहीं खाते, इसलिए IFSC कोड का खाना खाली छोड़ रहा हूँ। ग़लत कोड नहीं लिखूँगा। बैंक में सही कोड लिखवा लीजिए। आगे बढ़ते हैं।",
+        "mr": "IFSC कोड आणि बँक अजूनही जुळत नाहीत, म्हणून IFSC कोडचे खाने रिकामे ठेवतो. चुकीचा कोड लिहिणार नाही. बँकेत योग्य कोड लिहून घ्या. पुढे जाऊया.",
+        "en": "The IFSC code and the bank still do not match, so I am leaving the IFSC box empty. I will not write a wrong code. Please have the right code written at the bank. Let us go on.",
+    },
+    # A form of one bank, and an IFSC code of another, where the customer's own branch is meant.
+    "cross_ifsc_other_bank": {
+        "gu": "આ IFSC કોડ {code_bank} નો છે. આ ફોર્મ {form_bank} નું છે, એટલે તમારી {form_bank} શાખાનો IFSC કોડ કહો. તે પાસબુકના પહેલા પાના પર હોય છે.",
+        "hi": "यह IFSC कोड {code_bank} का है। यह फ़ॉर्म {form_bank} का है, इसलिए अपनी {form_bank} शाखा का IFSC कोड बताइए। वह पासबुक के पहले पन्ने पर होता है।",
+        "mr": "हा IFSC कोड {code_bank} चा आहे. हा फॉर्म {form_bank} चा आहे, म्हणून तुमच्या {form_bank} शाखेचा IFSC कोड सांगा. तो पासबुकच्या पहिल्या पानावर असतो.",
+        "en": "This IFSC code is of {code_bank}. This form is for {form_bank}, so please give the IFSC code of your {form_bank} branch. It is on the first page of the passbook.",
     },
     "cross_same_account": {
         # A statement only: the question for the box follows by itself.

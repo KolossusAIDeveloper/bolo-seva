@@ -89,7 +89,8 @@ from app.agent.handlers.stats import (  # noqa: F401 - names re-exported for old
     StatsMixin,
     _audit_is_kept,
 )
-from app.agent.intents import IntentKind, detect_intent, is_scam_signal
+from app.agent.extract import extract
+from app.agent.intents import IntentKind, box_named, detect_intent, is_scam_signal
 from app.agent.planner import Plan, plan
 from app.agent.state_machine import Step, next_step
 from app.agent.strings import t
@@ -395,7 +396,14 @@ class ConversationEngine(
             turn.ask = False
         elif intent.kind is IntentKind.CORRECTION and pack is not None and s.consent:
             # "ના, મારો મોબાઇલ નંબર 9876543211 છે": the correction carries the new value. Use it.
-            if not self._correction_with_value(s, pack, intent.field_id, text, src, turn):
+            field_id = intent.field_id
+            if field_id is None:
+                # Half a box name with the new value: "રકમ બદલો દસ હજાર". The value says which box.
+                filled = [f for f in self._correctable(s, pack, p) if s.values.get(f.id) not in (None, "")]
+                named = box_named(text, filled)
+                if named is not None and self._correction_with_value(s, pack, named, text, src, turn):
+                    return self._finish(s, turn)
+            if not self._correction_with_value(s, pack, field_id, text, src, turn):
                 self._correct(s, pack, intent.field_id, turn, text, p, step)
         elif intent.kind is IntentKind.GO_BACK and pack is not None and s.consent:
             # The box answered last, by no name: the one asked before the open one that has a value.
@@ -412,9 +420,34 @@ class ConversationEngine(
             turn.repeat = True
         elif intent.kind is IntentKind.HELP:
             turn.say(self._help(s, current))
+        elif answering and s.consent and self._value_for_another_box(s, pack, p, current, text, src, turn):
+            pass  # "મારું નામ સુરેશ પટેલ છે" while the amount is asked: the name is changed, then the amount again
         else:
             self._answer(s, pack, p, step, text, src, turn)
         return self._finish(s, turn)
+
+    def _value_for_another_box(
+        self, s: SessionState, pack: FormPack | None, p: Plan | None, current: FieldDef | None,
+        text: str, src: InputSource, turn: _Turn,
+    ) -> bool:
+        """A new value for a box already answered, said in place of the open question.
+
+        Only when the words are no answer to the open box and name another box
+        that has a value: a sentence that fits the open box is always its answer.
+        The changed box is read back for a yes, then the open question comes again.
+        """
+        if pack is None or p is None or current is None:
+            return False
+        if extract(current, text, values=s.values, today=self.today()).ok:
+            return False
+        filled = [
+            f for f in self._correctable(s, pack, p)
+            if f.id != current.id and s.values.get(f.id) not in (None, "")
+        ]
+        target = box_named(text, filled)
+        if target is None:
+            return False
+        return self._correction_with_value(s, pack, target, text, src, turn)
 
     # ------------------------------------------------------------------- answers
 

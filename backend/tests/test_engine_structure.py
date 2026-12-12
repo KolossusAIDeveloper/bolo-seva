@@ -229,6 +229,7 @@ FORM_FIELDS: dict[str, object] = {
     "copy_groups": {"a": ["a", "b"]},
     "deferred": ["a"],
     "blank_by_choice": ["a"],
+    "ask_first": "a",
     "derive_declined": ["a"],
     "forced_by_plan": {"a": "x"},
     "counted": True,  # a second form in the same session is counted on its own
