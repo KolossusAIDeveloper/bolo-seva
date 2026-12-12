@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { setMicLevel } from "@/lib/voiceSignal";
 
 import { api } from "@/lib/api";
 import { createAudioQueue, readAudioChunk, speakInBrowser, type AudioQueue } from "@/lib/audioQueue";
@@ -133,6 +134,7 @@ export function useWsMic(o: WsMicOptions) {
   };
 
   const stopCapture = () => {
+    setMicLevel(0);
     capture.current?.stop();
     capture.current = null;
     inUtterance.current = false;
@@ -268,6 +270,7 @@ export function useWsMic(o: WsMicOptions) {
   };
 
   const onBlock = (pcm: Int16Array, level: number) => {
+    setMicLevel(level); // for the orb to show: a number, never the audio
     if (phase.current !== "listening") return; // closed while the agent works or speaks
     const s = sock.current;
     if (!s) return;

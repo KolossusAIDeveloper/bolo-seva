@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { SmoothScrollProvider, useSmoothScroll } from "@/lib/smoothScroll";
 import { PaperDefs } from "@/components/paper/Paper";
@@ -8,6 +8,11 @@ import { Hero } from "@/features/home/Hero";
 import { FillStory, Statement } from "@/features/home/Story";
 import { About, AudienceLedger, Closing, Faq, Footer, Forms, MarqueeBand, Problem, Safety } from "@/features/home/sections";
 import { DeskDiagram } from "@/features/home/DeskDiagram";
+import { useCanRun3D } from "@/lib/canRun3D";
+import { usePaperTilt } from "@/features/home/usePaperTilt";
+
+/** The 3D world behind the page is its own chunk: phones and calm-motion visitors never download it. */
+const HomeWorld3D = lazy(() => import("@/features/home/HomeWorld3D"));
 
 /**
  * The public home page, designed as the paperwork it replaces: a form with
@@ -35,6 +40,25 @@ const SECTION_PREVIEW: Record<string, () => JSX.Element> = {
   who: AudienceLedger, forms: Forms, about: About, faq: Faq, closing: Closing, footer: Footer,
 };
 
+/**
+ * The 3D world behind the whole page (HomeWorld3D), where the device allows it.
+ * While it runs, <html> carries `world-on`, so the sections let it show through.
+ */
+function World() {
+  const on = useCanRun3D();
+  usePaperTilt();
+  useEffect(() => {
+    document.documentElement.classList.toggle("world-on", on);
+    return () => document.documentElement.classList.remove("world-on");
+  }, [on]);
+  if (!on) return null;
+  return (
+    <Suspense fallback={null}>
+      <HomeWorld3D />
+    </Suspense>
+  );
+}
+
 export function HomePage() {
   const only = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("only") : null;
   const Preview = only ? SECTION_PREVIEW[only] : undefined;
@@ -48,6 +72,7 @@ export function HomePage() {
   }
   return (
     <SmoothScrollProvider>
+      <World />
       <PaperDefs />
       <div aria-hidden="true" className="paper-grain" />
       <DevJump />

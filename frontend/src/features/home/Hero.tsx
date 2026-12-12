@@ -6,6 +6,8 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/app/router";
 import { cx } from "@/lib/cx";
 import { useSmoothScroll } from "@/lib/smoothScroll";
+import { useCanRun3D } from "@/lib/canRun3D";
+import { PaperPileStill } from "@/features/home/PaperPileStill";
 import { Icon } from "@/components/ui/Icon";
 import { CombCells } from "@/components/ui/CombCells";
 import { Magnetic, RotatingWord } from "@/components/ui/Interactive";
@@ -61,12 +63,12 @@ function VoiceToInk() {
   return (
     <div className="ticket relative grid rounded-2xl bg-sheet text-sheet-ink shadow-lift md:grid-cols-[260px_1fr] md:[--nx:260px] lg:grid-cols-[320px_1fr] lg:[--nx:320px]">
       {/* The voice stub */}
-      <div className="grid content-between gap-4 rounded-t-2xl border-b-2 border-dashed border-black/15 bg-[#FBF7EE] p-5 md:rounded-l-2xl md:rounded-tr-none md:border-b-0 md:border-r-2 lg:p-6">
+      <div className="grid content-between gap-4 rounded-t-2xl border-b-2 border-dashed border-black/15 bg-[#F7F9FD] p-5 md:rounded-l-2xl md:rounded-tr-none md:border-b-0 md:border-r-2 lg:p-6">
         <div className="flex items-center justify-between text-[.82rem] text-[#575b68]">
           <span>{m.paper.customerSaid}</span>
           <span className="font-mono">{fmt(m.paper.fieldOf, { n: digits(i + 1), total: digits(FIELDS.length) })}</span>
         </div>
-        <p key={i} className="pop-in min-h-[3.4rem] font-display text-[1.4rem] font-semibold leading-snug text-[#17234D]">“{field.spoken}”</p>
+        <p key={i} className="pop-in min-h-[3.4rem] font-display text-[1.4rem] font-semibold leading-snug text-[#0B1B4D]">“{field.spoken}”</p>
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -78,7 +80,7 @@ function VoiceToInk() {
             {phase === "listen" && <span aria-hidden="true" className="absolute inset-0 animate-ring rounded-full border-[3px] border-coral" />}
             <Icon name="mic" size={24} />
           </button>
-          <Waveform on={phase === "listen"} bars={30} className="h-11 flex-1 text-[#17234D]" />
+          <Waveform on={phase === "listen"} bars={30} className="h-11 flex-1 text-[#0B1B4D]" />
         </div>
       </div>
 
@@ -94,7 +96,7 @@ function VoiceToInk() {
           <CombCells text={typed} cells={field.cells} stepMs={0} cellClassName="text-[clamp(.85rem,2vw,1.65rem)]" />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-[.88rem]">
-          <span aria-live="polite" className={cx("inline-flex items-center gap-2 font-semibold", phase === "done" ? "text-[#1D7A4C]" : "text-[#2F6FD6]")}>
+          <span aria-live="polite" className={cx("inline-flex items-center gap-2 font-semibold", phase === "done" ? "text-[#06684C]" : "text-[#2446D6]")}>
             {phase === "done" ? <Icon name="check" size={18} /> : <span className="h-2 w-2 animate-blink rounded-full bg-current" />}
             {status}
           </span>
@@ -104,7 +106,7 @@ function VoiceToInk() {
                 key={f.no}
                 className={cx(
                   "h-1.5 w-8 rounded-full transition-colors duration-500",
-                  k < i || (k === i && phase === "done") ? "bg-[#1D7A4C]" : k === i ? "bg-[#2F6FD6]" : "bg-black/10",
+                  k < i || (k === i && phase === "done") ? "bg-[#06684C]" : k === i ? "bg-[#2446D6]" : "bg-black/10",
                 )}
               />
             ))}
@@ -123,11 +125,17 @@ function VoiceToInk() {
 export function Hero() {
   const { m } = useI18n();
   const { scrollTo } = useSmoothScroll();
+  const show3D = useCanRun3D();
 
   return (
     <section className="relative isolate overflow-hidden bg-bg text-ink">
       <div aria-hidden="true" className="cell-grid-ink absolute inset-0 -z-10 opacity-70" />
       <div aria-hidden="true" className="absolute -right-32 top-24 -z-10 h-[460px] w-[460px] rounded-full bg-coral/10 blur-[110px]" />
+      {/* The 3D scene across the whole hero: the bank form's pages fly into a pile and the voice flows into them. Behind the words, never over them. */}
+      {/* With 3D, the page's 3D world (HomeWorld3D) draws the pile here; without it, a still picture does. */}
+      {!show3D && (
+        <PaperPileStill className="pointer-events-none absolute -z-10 right-[2%] top-[8.9rem] h-[110px] w-[78px] opacity-95 sm:right-[4%] sm:top-[7rem] sm:h-[220px] sm:w-[156px] lg:right-[9%] lg:top-[11.5rem] lg:h-[330px] lg:w-[234px]" />
+      )}
 
       <div className="page-x pb-16 pt-[calc(6rem+env(safe-area-inset-top,0px))] sm:pb-20 md:pt-[calc(7rem+env(safe-area-inset-top,0px))]">
         {/* The form's own top line: form number, purpose, today's date in boxes. */}

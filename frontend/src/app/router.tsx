@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 /**
@@ -21,6 +22,27 @@ interface Router {
 }
 
 const RouterContext = createContext<Router | null>(null);
+
+type WithViewTransition = Document & { startViewTransition?: (update: () => void) => unknown };
+
+/**
+ * Change the page inside the browser's View Transition, so the old page fades
+ * out as the new one rises in (styles/globals.css). Browsers without it, and
+ * visitors who asked for less motion or use accessibility mode, get the plain swap.
+ */
+function withPageTransition(swap: () => void): void {
+  const doc = document as WithViewTransition;
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || doc.documentElement.classList.contains("a11y");
+  if (calm || typeof doc.startViewTransition !== "function") {
+    swap();
+    return;
+  }
+  try {
+    doc.startViewTransition(swap);
+  } catch {
+    swap();
+  }
+}
 
 export function RouterProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState(() => window.location.pathname);
@@ -55,12 +77,13 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((to: Target) => {
     if (to === window.location.pathname + window.location.search) return;
-    const go = () => {
-      guard.current = null;
-      window.history.pushState(null, "", to);
-      setPath(pathOf(to));
-      window.scrollTo({ top: 0 });
-    };
+    const go = () =>
+      withPageTransition(() => {
+        guard.current = null;
+        window.history.pushState(null, "", to);
+        flushSync(() => setPath(pathOf(to)));
+        window.scrollTo({ top: 0 });
+      });
     if (guard.current?.(go)) return;
     go();
   }, []);

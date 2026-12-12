@@ -1,6 +1,6 @@
 import * as pdfjs from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { api } from "@/lib/api";
 import type { FieldDef, FormDetail, PageSize } from "@/lib/contracts";
@@ -8,6 +8,10 @@ import { cx } from "@/lib/cx";
 import { displayTexts, fieldGeometry, toPercent, type PdfBox, derivedSource } from "@/lib/overlay";
 import { boxStatus, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 import { useI18n } from "@/i18n";
+import { penFeedback } from "@/lib/inkFeedback";
+import { readBackOrder, readingAt } from "@/lib/readBack";
+import { SPEECH_RATE, speechRate } from "@/lib/speech";
+import { isSpeaking, useSpeaking } from "@/lib/voiceSignal";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -72,6 +76,33 @@ export function PdfPage({ url, page, onError }: { url: string; page: number; onE
   );
 }
 
+/**
+ * While the agent reads a part of the form back, the box whose label it has just
+ * said. The order comes from the sentence itself (lib/readBack.ts) and the timing
+ * from the voice: it starts when the voice starts and stops when it stops.
+ */
+function useReadBackCursor(conv: ConversationState): string | null {
+  const speaking = useSpeaking();
+  const [reading, setReading] = useState<string | null>(null);
+  const last = conv.state === "SECTION_READ_BACK" ? [...conv.messages].reverse().find((x) => x.who === "agent") : undefined;
+  const text = last?.text.en ?? "";
+  const marks = useMemo(() => readBackOrder(text, conv.labels), [text, conv.labels]);
+  useEffect(() => {
+    if (!speaking || marks.length === 0) {
+      setReading(null);
+      return;
+    }
+    const start = performance.now();
+    const rate = speechRate() / SPEECH_RATE.normal;
+    const timer = window.setInterval(() => setReading(readingAt(marks, text.length, performance.now() - start, rate)), 120);
+    return () => window.clearInterval(timer);
+  }, [speaking, marks, text.length]);
+  return reading;
+}
+
+/** The heard words float for this long before the first letter drops into its box. */
+const INK_AFTER_MS = 450;
+
 const ZONE: Record<BoxStatus, string> = {
   now: "shadow-[0_0_0_.6cqw_rgb(var(--c-now)/.8)] animate-[blink_1.4s_ease-in-out_infinite]",
   ok: "shadow-[0_0_0_.4cqw_rgb(var(--c-ok)/.35)]",
@@ -105,6 +136,9 @@ function FieldOverlay({
   status,
   animate,
   picked,
+  reading,
+  done,
+  heard,
   onPick,
 }: {
   field: FieldDef;
@@ -114,6 +148,10 @@ function FieldOverlay({
   status: BoxStatus;
   animate: boolean;
   picked: boolean;
+  reading: boolean;
+  done: boolean;
+  /** What the customer said for this box, floated above it just before it is written. */
+  heard?: string;
   onPick: (id: string) => void;
 }) {
   const { pick } = useI18n();
@@ -128,7 +166,7 @@ function FieldOverlay({
       {g.cells.map((cell, i) =>
         text[i] && text[i] !== " " ? (
           <Rect key={i} box={cell} page={page} className="grid place-items-center font-mono text-[2cqw] font-semibold text-pen">
-            <span className={animate ? "ink-in" : undefined} style={animate ? { animationDelay: `${i * 90}ms` } : undefined}>
+            <span className={animate ? "ink-in" : undefined} style={animate ? { animationDelay: `${INK_AFTER_MS + i * 90}ms` } : undefined}>
               {text[i]}
             </span>
           </Rect>
@@ -137,25 +175,33 @@ function FieldOverlay({
       {Object.entries(g.options).map(([code, box]) =>
         value === code ? (
           <Rect key={code} box={box} page={page} className="grid place-items-center font-sans text-[2cqw] font-bold text-pen">
-            <span className={animate ? "ink-in" : undefined}>X</span>
+            <span className={animate ? "ink-in" : undefined} style={animate ? { animationDelay: `${INK_AFTER_MS}ms` } : undefined}>X</span>
           </Rect>
         ) : null,
       )}
       {lineText && (
         <Rect box={g.outline} page={page} className="flex items-center overflow-hidden whitespace-nowrap pl-[.2cqw] font-mono font-semibold leading-none text-pen">
-          <span className={animate ? "ink-in" : undefined} style={{ fontSize: `${(field.render.size / page.width) * 100}cqw` }}>
+          <span className={animate ? "ink-in" : undefined} style={{ fontSize: `${(field.render.size / page.width) * 100}cqw`, animationDelay: animate ? `${INK_AFTER_MS}ms` : undefined }}>
             {lineText}
           </span>
         </Rect>
       )}
-      <Rect box={g.outline} page={page} fieldId={field.id} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]")} />
+      {/* Voice becomes ink: the words the customer said float above the box, then sink into it as letters. */}
+      {animate && heard && (
+        <Rect box={g.outline} page={page} className="pointer-events-none z-10">
+          <span aria-hidden="true" className="heard-float absolute bottom-full left-0 mb-[.8cqw] max-w-[60cqw] truncate whitespace-nowrap rounded-full bg-ink px-[1.4cqw] py-[.5cqw] font-display text-[2.1cqw] font-semibold leading-none text-bg shadow-lift">
+            “{heard}”
+          </span>
+        </Rect>
+      )}
+      <Rect box={g.outline} page={page} fieldId={field.id} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]", reading && "read-glow", status === "sign" && done && "sign-here")} />
     </>
   );
 }
 
 /** The bank's real PDF from the backend, with the conversation's values drawn on top. Every page with a field is shown. */
 export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: { form: FormDetail; conv: ConversationState; zoom: number; picked: string | null; onPick: (id: string) => void; active?: boolean }) {
-  const { m, digits } = useI18n();
+  const { m, digits, pick } = useI18n();
   const [failed, setFailed] = useState(false);
   const pages = [...new Set(form.fields.map((f) => f.page))].sort((x, y) => x - y);
   // A value waiting for its "yes" in the helper's fix (demo) is not drawn yet.
@@ -170,8 +216,22 @@ export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: 
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
   const root = useRef<HTMLDivElement | null>(null);
 
-  // Keep the box being filled (or the one the helper tapped) in view.
-  const focus = picked ?? conv.current;
+  // The read-back glow, and the pen tick when a box has just been written.
+  const reading = useReadBackCursor(conv);
+  const readingId = reading ? (parentOf.get(reading) ?? reading) : null;
+  // The customer's last words, for the box just written (not typed by the helper).
+  const lastUser = [...conv.messages].reverse().find((x) => x.who === "user");
+  const heardText = lastUser && lastUser.source !== "helper" ? pick(lastUser.text) : undefined;
+  useEffect(() => {
+    if (!conv.justFilled) return;
+    const letters = (texts[conv.justFilled] ?? "").replace(/\s/g, "").length || 1;
+    penFeedback(letters, 90, isSpeaking(), INK_AFTER_MS);
+    // Once per newly written box: the texts of other boxes do not re-run it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conv.justFilled]);
+
+  // Keep the box being filled (or the one the helper tapped, or the one being read back) in view.
+  const focus = picked ?? reading ?? conv.current;
   const focusPage = form.fields.find((f) => f.id === focus)?.page;
   useEffect(() => {
     // A hidden pane (the chat is showing on a phone) cannot scroll: wait until it shows.
@@ -241,6 +301,9 @@ export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: 
                   status={statusOf(f.id)}
                   animate={conv.justFilled === (parentOf.get(f.id) ?? f.id)}
                   picked={picked === f.id}
+                  heard={heardText}
+                  done={conv.state === "RENDER_PDF" || conv.state === "DELIVER"}
+                  reading={readingId != null && (parentOf.get(f.id) ?? f.id) === readingId}
                   onPick={(id) => onPick(parentOf.get(id) ?? id)}
                 />
               ))}

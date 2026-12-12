@@ -42,9 +42,9 @@ describe("manifest.webmanifest", () => {
   });
 
   it("uses the app's own paper colour, the same as index.html", () => {
-    expect(manifest.theme_color).toBe("#F5F0E6");
-    expect(manifest.background_color).toBe("#F5F0E6");
-    expect(readFileSync(file("index.html"), "utf8")).toContain('<meta name="theme-color" content="#F5F0E6" />');
+    expect(manifest.theme_color).toBe("#DEE4F0");
+    expect(manifest.background_color).toBe("#DEE4F0");
+    expect(readFileSync(file("index.html"), "utf8")).toContain('<meta name="theme-color" content="#DEE4F0" />');
   });
 
   it("lists a 192, a 512 and a maskable 512 icon", () => {

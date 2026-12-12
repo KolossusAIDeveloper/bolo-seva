@@ -11,9 +11,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 
-const NAVY = [0x17, 0x23, 0x4d];
-const CREAM = [0xf5, 0xf0, 0xe6];
-const CORAL = [0xf0, 0x5b, 0x3a];
+const NAVY = [0x0b, 0x1b, 0x4d];
+const CREAM = [0xf5, 0xf7, 0xfc];
+const CORAL = [0xff, 0xc4, 0x2e];
 
 /** The favicon, on its own 32 x 32 grid. Returns [r, g, b, alpha] for one point. */
 function favicon(x, y, rounded) {

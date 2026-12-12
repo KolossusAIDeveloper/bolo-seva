@@ -1,4 +1,5 @@
 import { createVad, rms } from "@/lib/vad";
+import { setMicLevel } from "@/lib/voiceSignal";
 import { encodeWav, resample, SPEECH_RATE, toMono } from "@/lib/wav";
 
 /**
@@ -49,7 +50,9 @@ export async function startRecording(options: { onSilence?: (spoke: boolean) => 
       const vad = createVad();
       const timer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(block);
-        if (vad.feed(rms(block), performance.now()) === "done") {
+        const level = rms(block);
+        setMicLevel(level); // for the orb to show: a number, never the audio
+        if (vad.feed(level, performance.now()) === "done") {
           window.clearInterval(timer);
           options.onSilence?.(vad.spoke);
         }
@@ -60,6 +63,7 @@ export async function startRecording(options: { onSilence?: (spoke: boolean) => 
     }
   }
   const release = () => {
+    setMicLevel(0);
     if (watch) {
       window.clearInterval(watch.timer);
       void watch.ctx.close();

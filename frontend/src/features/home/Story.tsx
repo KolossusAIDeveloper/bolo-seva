@@ -1,5 +1,5 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { useI18n } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -7,6 +7,9 @@ import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { PartHeader, Stamp, Waveform } from "@/components/paper/Paper";
 import { part } from "@/features/home/parts";
+import { applyBrowserVoice, SPEECH_RATE, speechRate } from "@/lib/speech";
+import { api } from "@/lib/api";
+import type { LanguageCode } from "@/lib/contracts";
 
 /* ------------------------------------------------------------------ */
 /* Statement: a paragraph whose words light up as it scrolls through.  */
@@ -96,7 +99,157 @@ function MiniForm({ step }: { step: number }) {
   );
 }
 
-function StoryChat({ step }: { step: number }) {
+/* ------------------------------------------------------------------ */
+/* The story, out loud.                                               */
+/*                                                                    */
+/* When the story comes on screen it speaks by itself: each new step  */
+/* is heard as it appears, the customer's answer in a lower voice (in */
+/* Gujarati), then Bolo Seva's next question in the page's language.  */
+/* Browsers only let a page speak after the visitor has clicked or    */
+/* tapped it once; until then a glowing "Hear it" button waits, and   */
+/* the first press anywhere starts the voice. "Sound off" is kept for */
+/* next time. Stops when the story leaves the screen. Browser voices: */
+/* no server, no download.                                            */
+/* ------------------------------------------------------------------ */
+
+type Speaker = "agent" | "customer" | null;
+/** The customer in the story answers in Gujarati, whatever language the page is in. */
+const GUJARATI: LanguageCode = "gu-IN";
+const MUTE_KEY = "bolo-seva.storyVoice";
+
+function hasBeenActive(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : false;
+}
+
+/** Whether this browser has a voice installed for the language (Chrome on Windows often has no Gujarati). */
+function hasBrowserVoice(lang: LanguageCode): boolean {
+  const prefix = lang.slice(0, 2).toLowerCase();
+  return window.speechSynthesis.getVoices().some((v) => v.lang.toLowerCase().startsWith(prefix));
+}
+
+/** One spoken line, finished when it has been heard (or stopped). */
+function browserLine(text: string, lang: LanguageCode, who: Exclude<Speaker, null>): Promise<void> {
+  return new Promise((done) => {
+    const u = new SpeechSynthesisUtterance(text);
+    applyBrowserVoice(u, lang);
+    u.rate = speechRate();
+    u.pitch = who === "customer" ? 0.8 : 1.05; // two people: the customer sounds different from Bolo Seva
+    u.onend = u.onerror = () => done();
+    window.speechSynthesis.speak(u);
+  });
+}
+
+/**
+ * Say one line: with the browser's own voice when it has one for the language,
+ * otherwise with the server's voice; if the server cannot speak either, the
+ * browser tries anyway.
+ */
+async function sayLine(text: string, lang: LanguageCode, who: Exclude<Speaker, null>, stop: { done: boolean; audio: HTMLAudioElement | null }): Promise<void> {
+  if (hasBrowserVoice(lang)) return browserLine(text, lang, who);
+  const res = await api.textToSpeech(text, lang).catch(() => null);
+  if (stop.done) return;
+  if (!res) return browserLine(text, lang, who);
+  const url = URL.createObjectURL(res.audio);
+  try {
+    const audio = new Audio(url);
+    audio.playbackRate = speechRate() / SPEECH_RATE.normal;
+    stop.audio = audio;
+    await new Promise<void>((done) => {
+      audio.onended = audio.onerror = audio.onpause = () => done();
+      audio.play().catch(() => done());
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function useStoryVoice(step: number, agent: readonly string[], user: readonly string[], lang: LanguageCode, root: RefObject<HTMLElement>) {
+  const can = typeof window !== "undefined" && "speechSynthesis" in window;
+  const [muted, setMuted] = useState(() => {
+    try {
+      return localStorage.getItem(MUTE_KEY) === "off";
+    } catch {
+      return false;
+    }
+  });
+  const [inView, setInView] = useState(false);
+  const [allowed, setAllowed] = useState(() => can && hasBeenActive());
+  const [speaker, setSpeaker] = useState<{ who: Speaker; i: number }>({ who: null, i: -1 });
+  const last = useRef(-1);
+  const on = can && inView && allowed && !muted;
+
+  // In view or not (the story is tall and pinned, so a part of it counts).
+  useEffect(() => {
+    if (!root.current) return;
+    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), { threshold: 0.2 });
+    io.observe(root.current);
+    return () => io.disconnect();
+  }, [root]);
+
+  // The first click, tap or key anywhere on the page lets the voice start.
+  useEffect(() => {
+    if (allowed || !can) return;
+    const go = () => setAllowed(true);
+    const opts = { once: true, capture: true } as const;
+    window.addEventListener("pointerdown", go, opts);
+    window.addEventListener("keydown", go, opts);
+    return () => {
+      window.removeEventListener("pointerdown", go, opts);
+      window.removeEventListener("keydown", go, opts);
+    };
+  }, [allowed, can]);
+
+  // Speak what is new at this step: the answer to the last question, then the next question.
+  useEffect(() => {
+    if (!on) return;
+    const from = last.current;
+    last.current = step;
+    if (from === step) return;
+    const lines: { text: string; who: Exclude<Speaker, null>; i: number; voice: LanguageCode }[] = [];
+    if (step > 0 && from >= 0 && from < step && user[step - 1]) lines.push({ text: user[step - 1]!, who: "customer", i: step - 1, voice: GUJARATI });
+    if (agent[step]) lines.push({ text: agent[step]!, who: "agent", i: step, voice: lang });
+    const stop = { done: false, audio: null as HTMLAudioElement | null };
+    window.speechSynthesis.cancel();
+    void (async () => {
+      for (const l of lines) {
+        if (stop.done) return;
+        setSpeaker({ who: l.who, i: l.i });
+        await sayLine(l.text, l.voice, l.who, stop);
+      }
+      if (!stop.done) setSpeaker({ who: null, i: -1 });
+    })();
+    return () => {
+      stop.done = true;
+      stop.audio?.pause();
+      window.speechSynthesis.cancel();
+    };
+  }, [on, step, agent, user, lang]);
+
+  // Quiet the moment it is muted or leaves the screen.
+  useEffect(() => {
+    if (on || !can) return;
+    if (last.current !== -1) window.speechSynthesis.cancel();
+    last.current = -1;
+    setSpeaker({ who: null, i: -1 });
+  }, [on, can]);
+  useEffect(() => () => { if (can) window.speechSynthesis.cancel(); }, [can]);
+
+  const toggle = () => {
+    // Pressing the button is itself the click browsers ask for.
+    const next = allowed ? !muted : false;
+    setAllowed(true);
+    setMuted(next);
+    try {
+      localStorage.setItem(MUTE_KEY, next ? "off" : "on");
+    } catch {
+      /* private mode */
+    }
+  };
+  return { can, on, waiting: can && inView && !allowed && !muted, speaker, toggle };
+}
+
+function StoryChat({ step, voice }: { step: number; voice: ReturnType<typeof useStoryVoice> }) {
   const { m, fmt } = useI18n();
   const done = step >= STEPS - 1;
   const agent = m.modern.storyAgent;
@@ -106,7 +259,25 @@ function StoryChat({ step }: { step: number }) {
     <div className="rounded-2xl border border-line bg-surface/90 p-5 shadow-card backdrop-blur md:p-6">
       <div className="flex items-center justify-between border-b border-line pb-3">
         <span className="label-caps">{m.paper.transcript}</span>
-        <Waveform on={!done} bars={18} className="h-5 text-now" />
+        <span className="flex items-center gap-3">
+          {/* With sound on, the wave moves only while someone is speaking, in that speaker's colour. */}
+          <Waveform on={voice.on ? voice.speaker.who !== null : !done} bars={18} className={cx("h-5 transition-colors", voice.speaker.who === "customer" ? "text-coral" : "text-now")} />
+          {voice.can && (
+            <button
+              type="button"
+              onClick={voice.toggle}
+              aria-pressed={voice.on}
+              className={cx(
+                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition",
+                voice.on ? "border-line bg-surface text-ink hover:border-now" : "border-now bg-now text-bg",
+                voice.waiting && "hear-pulse",
+              )}
+            >
+              <Icon name="speaker" size={15} />
+              {voice.on ? m.modern.storyMute : m.modern.storyListen}
+            </button>
+          )}
+        </span>
       </div>
       {/* On phones the scene is not pinned, so the chat keeps one height and the form below does not jump; older lines slide up out of view. */}
       <div className="flex h-[19rem] flex-col justify-end gap-3 overflow-hidden pt-4 [mask-image:linear-gradient(to_bottom,transparent,#000_2.5rem)] lg:h-auto lg:min-h-[210px] lg:overflow-visible lg:[mask-image:none]" aria-live="polite">
@@ -114,12 +285,12 @@ function StoryChat({ step }: { step: number }) {
           <div key={i} className="pop-in grid gap-2.5">
             <p className="grid grid-cols-[5rem_1fr] gap-2 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
               <span className="pt-1 text-[.875rem] font-semibold text-ink-3">{m.paper.agent}</span>
-              <span className="font-display text-[1.125rem] font-semibold leading-snug sm:text-[1.2rem]">{agent[i]}</span>
+              <span className={cx("rounded-md font-display text-[1.125rem] font-semibold leading-snug transition-colors sm:text-[1.2rem]", voice.speaker.who === "agent" && voice.speaker.i === i && "speaking-line")}>{agent[i]}</span>
             </p>
             {i < step && (
               <p className="grid grid-cols-[5rem_1fr] gap-2 sm:grid-cols-[6.5rem_1fr] sm:gap-3">
                 <span className="pt-1 text-[.875rem] font-semibold text-now">{m.paper.customer}</span>
-                <span className="text-[1.0625rem] leading-snug text-ink-2 sm:text-[1.1rem]">“{user[i]}”</span>
+                <span className={cx("rounded-md text-[1.0625rem] leading-snug text-ink-2 transition-colors sm:text-[1.1rem]", voice.speaker.who === "customer" && voice.speaker.i === i && "speaking-line speaking-line--customer")}>“{user[i]}”</span>
               </p>
             )}
           </div>
@@ -153,7 +324,7 @@ function usePinnable() {
 }
 
 export function FillStory() {
-  const { m, digits } = useI18n();
+  const { m, digits, code } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
@@ -166,6 +337,7 @@ export function FillStory() {
   useMotionValueEvent(scrollYProgress, "change", (p) => setStep(Math.min(STEPS - 1, Math.floor(p * STEPS))));
 
   const current = reduce ? STEPS - 1 : step;
+  const voice = useStoryVoice(current, m.modern.storyAgent, m.modern.storyUser, code, ref);
 
   return (
     <section id="story" ref={ref} className={cx("relative scroll-mt-0 bg-bg text-ink", pin && "h-[calc(100svh+2600px)]")}>
@@ -174,7 +346,7 @@ export function FillStory() {
         <div className="page-x relative grid w-full grid-cols-1 items-center gap-10 py-16 lg:grid-cols-[.95fr_1.05fr] lg:gap-16">
           <div className="grid gap-6">
             <PartHeader {...part("story")} compact kicker={m.modern.storyKicker} title={m.modern.storyTitle} className="!mb-0" />
-            <StoryChat step={current} />
+            <StoryChat step={current} voice={voice} />
             <div className="flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10">
                 <motion.div style={{ width: reduce ? "100%" : bar }} className="h-full rounded-full bg-ok" />

@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
 import { api } from "@/lib/api";
 import { cx } from "@/lib/cx";
@@ -33,6 +33,7 @@ import { stopSpeaking } from "@/lib/speech";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { isKioskUrl } from "@/features/desk/kiosk";
 import { KioskBar, KioskCountdown, useKiosk } from "@/features/desk/useKiosk";
+import { CHAT, ColumnHandle, GUIDE, useColumns } from "@/features/desk/useColumns";
 
 /** True at the laptop breakpoint (Tailwind lg, 1024px), where the guide is its own column. */
 /** The form the stage demo (/desk?demo=1) opens on: the bank's real savings form. */
@@ -230,6 +231,7 @@ export default function DeskPage() {
   const [formDot, setFormDot] = useState(false);
   const [scan, setScan] = useState(false);
   const wide = useWide();
+  const cols = useColumns();
   const visibleHeight = useVisibleHeight();
 
   // The form pane appears as soon as the customer asks for a form.
@@ -496,7 +498,7 @@ export default function DeskPage() {
             <span className="font-bold">A+</span>
             <span className="max-lg:sr-only">{m.desk.largerText}</span>
           </Button>
-          <Button variant="onDark" size="sm" icon="info" aria-pressed={panel} onClick={() => (panel ? setPanel(false) : openPanel())} className={cx(panel && "!bg-band-fg !text-band", formOpen && "lg:hidden")}>
+          <Button variant="onDark" size="sm" icon="info" aria-pressed={formOpen && wide ? cols.guideOpen : panel} onClick={() => (formOpen && wide ? cols.setGuideOpen(!cols.guideOpen) : panel ? setPanel(false) : openPanel())} className={cx((formOpen && wide ? cols.guideOpen : panel) && "!bg-band-fg !text-band")}>
             <span className="max-md:sr-only">{m.desk.panelOpen}</span>
           </Button>
           <Button variant="onDark" size="sm" icon="restart" onClick={nextCustomer}><span className="max-md:sr-only">{m.desk.nextCustomer}</span></Button>
@@ -528,7 +530,7 @@ export default function DeskPage() {
       </div>
 
       {/* Stage 1: chat alone. Stage 2: chat + form. The side panel floats over both. */}
-      <div inert={agreed ? undefined : ""} className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formReady && "max-md:grid-rows-[auto_minmax(0,1fr)]", formOpen && "lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)_minmax(290px,370px)]")}>
+      <div inert={agreed ? undefined : ""} className={cx("relative grid min-h-0 grid-cols-[minmax(0,1fr)]", formReady && "max-md:grid-rows-[auto_minmax(0,1fr)]", formOpen && "lg:[grid-template-columns:var(--desk-cols)]")} style={{ "--desk-cols": cols.template } as CSSProperties}>
         {formReady && (
           <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-1.5 text-xs font-semibold md:hidden" aria-live="polite">
             <span className="shrink-0">{fmt(m.desk.filledOf, { n: digits(filled), total: digits(total) })}</span>
@@ -537,12 +539,14 @@ export default function DeskPage() {
             </div>
           </div>
         )}
-        <div className={cx("min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
+        <div className={cx("relative min-h-0 flex-col", formOpen ? cx("lg:flex", pane === "chat" ? "flex" : "hidden") : "flex")}>
+          {/* Laptops: drag the chat's edge to make it wider or narrower. */}
+          {formOpen && wide && <ColumnHandle label={m.desk.layout.resize} side="right" width={cols.chat} min={CHAT.min} max={CHAT.max} onWidth={(w) => cols.setWidth("chat", w)} onReset={() => cols.reset("chat")} />}
           <ChatPanel conv={conv} busy={busy} act={act} send={send} big={big} centered={!formOpen} form={form} sttProvider={speech.stt} onSttFallback={speech.dropStt} voiceSession={sessionRef} onVoiceTurn={applyVoiceTurn} />
         </div>
 
         {formOpen && (
-          <section aria-label={m.desk.sections.form} className={cx("slide-in-right min-h-0 flex-col border-l border-line bg-surface-2 lg:flex", pane === "form" ? "flex" : "hidden")}>
+          <section aria-label={m.desk.sections.form} className={cx("slide-in-right relative min-h-0 flex-col border-l border-line bg-surface-2 lg:flex", pane === "form" ? "flex" : "hidden")}>
             {formReady ? (
               <>
                 <div className="flex items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2 sm:flex-wrap sm:px-4 sm:py-2.5">
@@ -591,9 +595,23 @@ export default function DeskPage() {
           </section>
         )}
 
-        {/* Laptops: the guide is the third column, always visible next to the form. */}
-        {formOpen && (
-          <div className="slide-in-right hidden min-h-0 flex-col border-l border-line lg:flex">
+        {/* Laptops: the guide is the third column next to the form. Drag its edge to resize; close it for a bigger form. */}
+        {formOpen && wide && !cols.guideOpen && (
+          <button
+            type="button"
+            onClick={() => cols.setGuideOpen(true)}
+            className="pop-in absolute right-0 top-1/2 z-20 hidden -translate-y-1/2 items-center gap-1.5 rounded-l-xl border border-r-0 border-line bg-surface py-3 pl-2 pr-1.5 font-semibold text-ink shadow-lift [writing-mode:vertical-rl] hover:bg-surface-2 lg:flex"
+          >
+            <Icon name="info" size={16} />
+            {m.desk.layout.openGuide}
+          </button>
+        )}
+        {formOpen && cols.guideOpen && (
+          <div className="slide-in-right relative hidden min-h-0 flex-col border-l border-line lg:flex [&_[role=tablist]]:pr-11">
+            <ColumnHandle label={m.desk.layout.resize} side="left" width={cols.guide} min={GUIDE.min} max={GUIDE.max} onWidth={(w) => cols.setWidth("guide", w)} onReset={() => cols.reset("guide")} />
+            <button type="button" onClick={() => cols.setGuideOpen(false)} aria-label={m.desk.layout.closeGuide} title={m.desk.layout.closeGuide} className="absolute right-1.5 top-1.5 z-10 grid h-9 w-9 place-items-center rounded-full text-ink-3 hover:bg-ink/10 hover:text-ink">
+              <Icon name="x" size={18} />
+            </button>
             <GuidePanel conv={conv} sessionRef={sessionRef} form={form} tab={tab} setTab={setTab} picked={picked} setPicked={setPicked} act={act} send={send} />
           </div>
         )}

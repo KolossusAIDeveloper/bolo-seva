@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react";
 
 import { cx } from "@/lib/cx";
 import { canListen, listen, speak, stopSpeaking, type Listener } from "@/lib/speech";
@@ -8,6 +8,9 @@ import { api } from "@/lib/api";
 import type { FormDetail, LanguageCode, TurnResponse } from "@/lib/contracts";
 import { readVoiceTransport } from "@/lib/voiceSocket";
 import { useWsMic } from "@/features/desk/useWsMic";
+import { VoiceOrb } from "@/components/ui/VoiceOrb";
+import { ScamShield } from "@/features/desk/ScamShield";
+import { yesFeedback } from "@/lib/inkFeedback";
 import { CombCells } from "@/components/ui/CombCells";
 import { Icon } from "@/components/ui/Icon";
 import { useI18n } from "@/i18n";
@@ -136,15 +139,123 @@ function ChatCard({ msg, conv, form }: { msg: Message; conv: ConversationState; 
     case "done":
       return (
         <div className={cx(paper, "justify-items-center text-center")}>
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-ok text-white"><Icon name="check" size={30} /></span>
+          <DoneStamp />
           <b>{d.formReady}</b>
-          <span className={small}>{d.signEmpty}</span>
+          {/* The signature box is left empty on purpose: it pulses, so nobody misses where to sign. */}
+          <span className={cx(small, "sign-here inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-coral px-3 py-2")}>
+            <Icon name="pen" size={16} />
+            {d.signEmpty}
+          </span>
           <DownloadPdf conv={conv} className="mt-1 w-full" />
         </div>
       );
     default:
       return null;
   }
+}
+
+/**
+ * Progress as a pile of paper beside the microphone: every box written adds a
+ * sheet that drops onto the pile. People who will not read "7 of 19" can still
+ * see the pile grow. Decorative; the count is also in text for screen readers.
+ */
+function PaperPile({ filled, total }: { filled: number; total: number }) {
+  const { digits } = useI18n();
+  const shown = Math.min(filled, 8);
+  return (
+    <div aria-hidden="true" className="relative h-[88px] w-[72px] max-sm:hidden">
+      {Array.from({ length: shown }, (_, i) => {
+        const r = ((i * 37) % 11) - 5;
+        const newest = i === shown - 1;
+        return (
+          <span
+            key={newest ? `top-${filled}` : i}
+            className={cx("absolute left-1/2 grid h-[46px] w-[36px] content-start gap-[3px] rounded-[3px] border border-sheet-ink/20 bg-sheet p-[5px] shadow-[0_2px_4px_rgb(0_0_0/.12)]", newest && "pile-in")}
+            style={{ bottom: 22 + i * 3.5, "--r": `${r}deg`, transform: `translateX(-50%) rotate(${r}deg)` } as CSSProperties}
+          >
+            <i className="h-[3px] w-3/4 rounded bg-sheet-ink/30" />
+            <i className="h-[3px] w-full rounded bg-pen/50" />
+            <i className="h-[3px] w-2/3 rounded bg-sheet-ink/20" />
+          </span>
+        );
+      })}
+      <span className="absolute inset-x-0 bottom-0 text-center font-mono text-sm font-semibold text-band-fg">
+        {digits(filled)}/{digits(total)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * What Bolo Seva is doing while the customer waits, step by step, instead of
+ * three silent dots: turning speech into words, then checking the answer
+ * against the box, then getting the next question. Each step ticks when the
+ * next one starts. The steps follow the real order of the work; how long each
+ * one shows is paced by the clock, since the server answers in one go.
+ */
+function ThinkingCard({ voice, busy }: { voice: boolean; busy: boolean }) {
+  const { m } = useI18n();
+  const d = m.desk;
+  const [since] = useState(() => Date.now());
+  const [now, setNow] = useState(since);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 150);
+    return () => window.clearInterval(t);
+  }, []);
+  const steps = [d.micWorking, d.think.heard, d.think.checking, d.think.next];
+  const elapsed = now - since;
+  // While the words are still being written down, that is the only step in progress.
+  const at = voice && !busy ? 0 : elapsed < 450 ? 1 : elapsed < 1400 ? 2 : 3;
+  const shown = steps.map((label, i) => ({ label, i })).filter(({ i }) => i <= at && (i > 0 || voice || at === 0));
+  return (
+    <div key="thinking" role="status" aria-label={d.think.label} className="pop-in thinking-card grid w-full max-w-[min(92%,26rem)] gap-1.5 overflow-hidden rounded-2xl rounded-tl-sm bg-band-2 px-3.5 py-3 text-[.95rem]">
+      <span className="flex items-center gap-2 text-[.75rem] font-bold uppercase tracking-wider text-band-muted">
+        <span className="thinking-orb relative h-3.5 w-3.5 rounded-full" />
+        {d.think.label}
+      </span>
+      {shown.map(({ label, i }) => {
+        const done = i < at;
+        return (
+          <span key={i} className={cx("pop-in flex items-center gap-2", done ? "text-band-muted" : "font-semibold text-band-fg")}>
+            {done ? (
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ok text-bg"><Icon name="check" size={12} /></span>
+            ) : (
+              <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-band-fg/20 border-t-coral" />
+            )}
+            <span className={cx(!done && "thinking-shimmer")}>{label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The hand-over: the finished page slides out into a printer tray, then a green
+ * "yes" stamp lands on it, with a double buzz on phones. Decorative: the words
+ * under it say the form is ready.
+ */
+function DoneStamp() {
+  useEffect(() => yesFeedback(), []);
+  return (
+    <div aria-hidden="true" className="relative h-[104px] w-[132px]">
+      {/* The page, printed into the tray. */}
+      <span className="print-out absolute left-1/2 top-0 grid h-[78px] w-[60px] -translate-x-1/2 content-start gap-[4px] rounded-[3px] border border-sheet-ink/15 bg-sheet p-[7px] shadow-[0_4px_10px_rgb(0_0_0/.12)]">
+        <i className="h-[4px] w-3/4 rounded bg-sheet-ink/35" />
+        <i className="h-[4px] w-full rounded bg-pen/60" />
+        <i className="h-[4px] w-full rounded bg-pen/60" />
+        <i className="h-[4px] w-2/3 rounded bg-sheet-ink/20" />
+        <i className="mt-[6px] h-[12px] w-[60%] justify-self-end rounded-[2px] border border-dashed border-sheet-ink/40" />
+      </span>
+      {/* The tray's front lip, over the bottom of the page. */}
+      <span className="absolute inset-x-0 bottom-0 h-[30px] rounded-[10px] bg-ink shadow-[inset_0_2px_0_rgb(255_255_255/.15)]" />
+      <span className="absolute inset-x-[14px] bottom-[11px] h-[4px] rounded bg-bg/25" />
+      {/* The yes stamp, after the page has landed. */}
+      <span style={{ "--r": "-12deg", "--d": "650ms" } as CSSProperties} className="thump now absolute -right-1 top-1 grid h-12 w-12 place-items-center rounded-full border-[3px] border-ok bg-ok-soft text-ok">
+        <Icon name="check" size={26} />
+      </span>
+    </div>
+  );
 }
 
 /** "paused" and "dropped" come only from the opt-in socket microphone (`?voice=ws`, useWsMic.ts). */
@@ -482,6 +593,9 @@ export function ChatPanel({
   const showExplainChip = Boolean(conv.current && !conv.explainOn && !conv.pending);
   // Centre the content in a 48rem column when the chat has the whole screen.
   const gutter = centered ? "px-[max(1rem,calc((100%-48rem)/2))]" : "px-4";
+  // Beside the form the chat is a narrow column: the answer area packs into one or two rows
+  // (mic in the answer box, answers in one sideways row), so the conversation keeps the room.
+  const compact = !centered;
 
   const micStatus = mic.listening || mic.working || Boolean(mic.problem);
   /** The one big mic. `inline` is the smaller one inside the answer box on phones. */
@@ -510,13 +624,14 @@ export function ChatPanel({
         className,
       )}
     >
-      {mic.listening && <span aria-hidden="true" className={cx("absolute animate-ring rounded-full border-[3px] border-danger", inline ? "-inset-1" : "-inset-2")} />}
+      <VoiceOrb listening={mic.listening} working={mic.working} inline={inline} idle={mic.can} />
       <Icon name="mic" size={inline ? 22 : 30} />
     </button>
   );
 
   return (
     <section aria-label={d.customerConversation} className="flex h-full min-h-0 flex-1 flex-col bg-band text-band-fg">
+      {live && <ScamShield messages={conv.messages} language={conv.language} />}
       <div className={cx("flex flex-wrap items-center justify-between gap-2 border-b border-band-fg/10 py-2 sm:py-3", gutter, !live && "max-md:hidden")}>
         <span className="flex min-w-0 items-center gap-2">
           <span className="label-caps !text-band-muted max-sm:sr-only">{d.customerConversation}</span>
@@ -550,7 +665,7 @@ export function ChatPanel({
                   <small className="block text-[.7rem] font-normal opacity-60">{msg.source === "helper" ? m.common.typedByHelper : msg.source === "typed" ? m.common.typed : m.common.spoken}</small>
                 </div>
               ) : (
-                <div className={cx("grid max-w-[92%] grid-cols-[minmax(0,1fr)_auto] items-start gap-1 break-words rounded-2xl rounded-tl-sm bg-band-2 py-2 pl-3.5 pr-1.5 sm:gap-1.5 sm:py-2.5 sm:pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (big ? "text-[1.5rem] leading-tight sm:text-[1.9rem]" : "text-[1.2rem] leading-snug sm:text-[1.5rem]"), msg.id !== lastAgent && !big && "text-base sm:text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
+                <div className={cx("grid max-w-[92%] grid-cols-[minmax(0,1fr)_auto] items-start gap-1 break-words rounded-2xl rounded-tl-sm bg-band-2 py-2 pl-3.5 pr-1.5 sm:gap-1.5 sm:py-2.5 sm:pr-2", msg.id === lastAgent && "font-display font-semibold", msg.id === lastAgent && (compact ? (big ? "text-[1.35rem] leading-tight sm:text-[1.55rem]" : "text-[1.12rem] leading-snug sm:text-[1.25rem]") : big ? "text-[1.5rem] leading-tight sm:text-[1.9rem]" : "text-[1.2rem] leading-snug sm:text-[1.5rem]"), msg.id !== lastAgent && !big && "text-base sm:text-[1.05rem]", msg.side && "outline-dashed outline-1 outline-band-fg/25", big && msg.id !== lastAgent && "text-lg")}>
                   <span>{pick(msg.text)}</span>
                   <button type="button" onClick={() => speak(pick(msg.text), live && conv.language ? conv.language : code)} aria-label={m.common.play} className="-my-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-band-muted hover:bg-band-fg/10 hover:text-band-fg"><Icon name="speaker" size={16} /></button>
                 </div>
@@ -559,11 +674,7 @@ export function ChatPanel({
             </div>
           ))}
           {centered && conv.fetch === 0 && <HowItGoes />}
-          {busy && (
-            <div key="typing" className="pop-in flex w-fit gap-1.5 rounded-2xl bg-band-2 px-4 py-3.5" aria-label="…">
-              {[0, 1, 2].map((i) => <i key={i} className="h-2 w-2 animate-blink rounded-full bg-band-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
-            </div>
-          )}
+          {(busy || (live && mic.working)) && <ThinkingCard voice={live && mic.working} busy={busy} />}
         </>
       </div>
 
@@ -571,7 +682,7 @@ export function ChatPanel({
         <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-band-fg/10 pb-2.5 pt-2 sm:gap-3 sm:pb-4 sm:pt-3", gutter)}>
           {!busy && (
             // Phones: one row that scrolls sideways, so many answers never push the chat off screen.
-            <div className="no-scrollbar flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap">
+            <div className={cx("no-scrollbar flex gap-2 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4", compact ? "-mx-4 overflow-x-auto px-4 [&>button]:min-h-11 [&>button]:flex-none [&>button]:whitespace-nowrap sm:[&>button]:min-h-12" : "sm:flex-wrap")}>
               {live ? (
                 suggestions.map((t, i) => (
                   <ChipButton key={t} big={big} primary={i === 0} onClick={() => send?.(t, "typed")}>
@@ -644,14 +755,18 @@ export function ChatPanel({
                   <span className="max-[359px]:sr-only">{d.send}</span>
                 </button>
                 {/* Phones: the mic sits in the answer box (as in WhatsApp) and gives way to Send while typing. */}
-                {!draft.trim() && micButton("sm:hidden", true)}
+                {!draft.trim() && micButton(compact ? "" : "sm:hidden", true)}
               </div>
             </form>
           )}
-          <div className={cx("grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 sm:gap-2", live && !micStatus && "max-sm:hidden")}>
+          <div className={cx("grid grid-cols-[minmax(0,1fr)] justify-items-center gap-1.5 sm:gap-2", live && !micStatus && (compact ? "hidden" : "max-sm:hidden"))}>
             <p className={cx("text-center text-sm font-semibold sm:min-h-[1.25rem] sm:text-base", mic.listening ? "text-now" : "text-danger", !micStatus && "max-sm:hidden")} aria-live="polite">{mic.listening ? mic.partial || d.listening : mic.working ? d.micWorking : mic.problem === "nosupport" ? d.micNoSupport : mic.problem === "denied" ? d.micDenied : mic.problem === "nospeech" ? d.micNoSpeech : mic.problem === "fallback" ? d.micFallback : mic.problem === "paused" ? m.voiceWs.paused : mic.problem === "dropped" ? m.voiceWs.dropped : ""}</p>
-            {micButton(live ? "max-sm:hidden" : "")}
-            <span className={cx("text-center text-[.8125rem] font-semibold leading-snug text-band-fg sm:text-[.95rem]", live && "max-sm:hidden")}>{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
+            <div className={cx("flex items-center gap-5 sm:gap-8", live && compact && "hidden")}>
+              {conv.fetch === 3 && <PaperPile filled={filledCount(conv)} total={planOf(conv, form).length} />}
+              {micButton(live ? "max-sm:hidden" : "")}
+              {conv.fetch === 3 && <span aria-hidden="true" className="w-[72px] max-sm:hidden" />}
+            </div>
+            <span className={cx("text-center text-[.8125rem] font-semibold leading-snug text-band-fg sm:text-[.95rem]", live && (compact ? "hidden" : "max-sm:hidden"))}>{conv.state === "FORM_FETCH" ? d.formOnItsWay : d.holdToSpeak}</span>
           </div>
           <span className="sr-only">{digits(filledCount(conv))}</span>
         </div>

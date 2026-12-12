@@ -401,7 +401,7 @@ export function Faq() {
 export function Closing() {
   const { m } = useI18n();
   return (
-    <section className="relative isolate overflow-hidden bg-bg py-16 text-ink sm:py-24 md:py-32">
+    <section id="closing" className="relative isolate overflow-hidden bg-bg py-16 text-ink sm:py-24 md:py-32">
       <div aria-hidden="true" className="cell-grid-ink absolute inset-0 -z-10" />
       <div className="page-x grid grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <Reveal className="grid content-start gap-6">

@@ -1,4 +1,5 @@
 import type { LanguageCode } from "@/lib/contracts";
+import { setSpeaking } from "@/lib/voiceSignal";
 import { SPEECH_RATE, applyBrowserVoice, speechRate } from "@/lib/speech";
 
 /**
@@ -175,11 +176,13 @@ const playWithAudioElement: PlayClip = (bytes, mime) => {
     settle = resolve;
   });
   const finish = (played: boolean) => {
+    setSpeaking(false);
     URL.revokeObjectURL(url);
     settle(played);
   };
   audio.onended = () => finish(true);
   audio.onerror = () => finish(false);
+  audio.onplaying = () => setSpeaking(true);
   audio.play().catch(() => finish(false)); // autoplay blocked, or the format is not supported
   return {
     done,
@@ -212,8 +215,15 @@ export function speakInBrowser(text: string, lang: LanguageCode, onEnd?: () => v
     const u = new SpeechSynthesisUtterance(text);
     applyBrowserVoice(u, lang);
     u.rate = speechRate();
-    u.onend = end;
-    u.onerror = end;
+    u.onstart = () => setSpeaking(true);
+    u.onend = () => {
+      setSpeaking(false);
+      end();
+    };
+    u.onerror = () => {
+      setSpeaking(false);
+      end();
+    };
     window.speechSynthesis.speak(u);
   } catch {
     end();

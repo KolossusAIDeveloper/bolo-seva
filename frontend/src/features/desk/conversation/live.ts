@@ -201,7 +201,8 @@ export function liveSuggestions(s: ConversationState, form?: Pick<FormDetail, "f
   // The chosen form's services, or every service of the chosen bank's forms.
   if (s.state === "SERVICE_PICK") {
     const forms = s.formId ? s.forms.filter((f) => f.form_id === s.formId) : s.forms.filter((f) => f.bank.code === s.bankCode);
-    return forms.flatMap((f) => f.services.map((sv) => sv.label[l] ?? sv.label.en));
+    // Two forms of one bank can offer a service of the same name: show it once.
+    return [...new Set(forms.flatMap((f) => f.services.map((sv) => sv.label[l] ?? sv.label.en)))];
   }
   if (s.state === "FINAL_CONFIRM") return [MAKE_IT[l], NO[l]];
   // "Anything else to fill?": the first few optional boxes by name, and "no".

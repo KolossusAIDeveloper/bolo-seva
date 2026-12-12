@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
  */
 export type Theme = "light" | "dark";
 export const THEME_KEY = "bolo-seva.theme";
-const THEME_COLOR: Record<Theme, string> = { light: "#F5F0E6", dark: "#0E132C" };
+const THEME_COLOR: Record<Theme, string> = { light: "#DEE4F0", dark: "#091028" };
 
 interface ThemeCtx { theme: Theme; setTheme: (t: Theme) => void; toggle: () => void }
 const ThemeContext = createContext<ThemeCtx | null>(null);

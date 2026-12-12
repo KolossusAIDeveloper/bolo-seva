@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type { LanguageCode } from "@/lib/contracts";
+import { setSpeaking } from "@/lib/voiceSignal";
 
 /**
  * Browser speech: the keyless path (docs/design-rules.md).
@@ -37,6 +38,7 @@ export function setServerVoice(on: boolean): void {
 }
 
 function stopServerAudio(): void {
+  setSpeaking(false);
   playing?.pause();
   playing = null;
   if (playingUrl) URL.revokeObjectURL(playingUrl);
@@ -55,6 +57,7 @@ async function speakViaServer(text: string, lang: LanguageCode, mine: number): P
   // The server's recording is at normal speed; 1 keeps it as it is.
   playing.playbackRate = rate / SPEECH_RATE.normal;
   playing.onended = stopServerAudio;
+  playing.onplaying = () => setSpeaking(true);
   await playing.play().catch(() => browserSpeak(text, lang)); // autoplay blocked: use the browser voice
 }
 
@@ -107,6 +110,8 @@ function browserSpeak(text: string, lang: LanguageCode): boolean {
     const u = new SpeechSynthesisUtterance(text);
     applyBrowserVoice(u, lang);
     u.rate = rate;
+    u.onstart = () => setSpeaking(true);
+    u.onend = u.onerror = () => setSpeaking(false);
     window.speechSynthesis.speak(u);
     return true;
   } catch {
