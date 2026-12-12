@@ -3,19 +3,16 @@ import {
   Languages, ScanText, Signature, Tractor, type LucideIcon,
 } from "lucide-react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 
 import { useI18n } from "@/i18n";
-import { Link } from "@/app/router";
 import { cx } from "@/lib/cx";
 import { easeOut, spring } from "@/lib/motion";
 import { Section } from "@/components/ui/Section";
 import { Reveal, RevealGroup, RevealItem } from "@/components/ui/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { Marquee } from "@/components/ui/Marquee";
-import { Logo } from "@/components/ui/Logo";
-import { SetupStatus } from "@/components/status/SetupStatus";
-import { DateComb, PartHeader, Perforation, Scribble, Stamp, type StampTone } from "@/components/paper/Paper";
+import { DateComb, PartHeader, Scribble, Stamp, type StampTone } from "@/components/paper/Paper";
 import { part } from "@/features/home/parts";
 import { CoralLink, PRINTED, REPO_URL } from "@/features/home/shared";
 
@@ -436,17 +433,8 @@ export function Closing() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Footer · a counterfoil you tear off and keep.                        */
+/* Footer · the "not linked to any bank" note, and the name, large.    */
 /* ------------------------------------------------------------------ */
-
-function Slot({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
-  return (
-    <div className={cx("grid min-w-0 content-start gap-2 border-b-[1.5px] border-r-[1.5px] border-ink p-4 sm:p-5", className)}>
-      <span className="label-caps">{label}</span>
-      {children}
-    </div>
-  );
-}
 
 export function Footer() {
   const { m } = useI18n();
@@ -455,45 +443,9 @@ export function Footer() {
   const y = useTransform(scrollYProgress, [0, 1], ["35%", "0%"]);
   return (
     <footer ref={ref} className="relative overflow-hidden bg-bg pt-6 text-ink">
-      <Perforation label={m.paper.cutHere} />
-      <div className="page-x pt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[1.5px] border-ink pb-3">
-          <b className="label-caps !text-ink">{m.paper.counterfoil}</b>
-          <span className="font-mono text-[.82rem] text-ink-3">{m.paper.formNo}</span>
-        </div>
-        <div className="grid grid-cols-2 border-l-[1.5px] border-ink lg:grid-cols-4">
-          <Slot label="Bolo Seva" className="col-span-2">
-            <Logo />
-            <p className="max-w-[44ch] text-ink-2">{m.footer.tagline}</p>
-          </Slot>
-          <Slot label={m.paper.rows.languages}>
-            <p className="font-display text-xl font-semibold">ગુજરાતી · English</p>
-          </Slot>
-          <Slot label={m.paper.rows.keys}>
-            <p className="font-display text-xl font-semibold">{m.paper.rows.keysValue}</p>
-          </Slot>
-          <Slot label={m.paper.rows.run} className="col-span-2 lg:col-span-1">
-            <code className="w-fit rounded-md bg-ink px-2.5 py-1 font-mono text-sm text-bg">docker compose up</code>
-          </Slot>
-          <Slot label={m.footer.product}>
-            <nav aria-label={m.footer.product} className="-my-1.5 grid text-ink-2">
-              <Link to="/desk" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.nav.desk}</Link>
-              <a href="#safety" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.nav.safety}</a>
-              <a href="#forms" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.nav.forms}</a>
-            </nav>
-          </Slot>
-          <Slot label={m.footer.project}>
-            <nav aria-label={m.footer.project} className="-my-1.5 grid text-ink-2">
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.footer.github}</a>
-              <Link to="/admin" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.admin.title}</Link>
-              <a href={`${REPO_URL}/blob/main/docs/design-rules.md`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center hover:text-ink hover:underline">{m.footer.plan}</a>
-            </nav>
-          </Slot>
-          <Slot label={m.paper.rows.status} className="col-span-2 lg:col-span-1">
-            <SetupStatus />
-          </Slot>
-        </div>
-        <p className="mt-4 text-sm text-ink-3">{m.footer.notAffiliated}</p>
+      {/* Only the note that Bolo Seva is not linked to any bank, and the name, large. */}
+      <div className="page-x border-t border-line pt-6">
+        <p className="text-sm text-ink-3">{m.footer.notAffiliated}</p>
       </div>
       <motion.p
         aria-hidden="true"
