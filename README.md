@@ -245,10 +245,18 @@ question is a place to give up, so the agent asks as little as it safely can.
   fills the address and the PIN code. Only values with an unmistakable shape
   (a mobile number, a PIN code, a PAN, an IFSC code) and only for the next two
   boxes; each is still confirmed.
-- **Nobody is stuck on one box.** "પછી" moves a box to the end. Still no
+- **Nobody is stuck on one box.** "પછી" (बाद में, skip, later) moves a box to
+  the end. "નથી" (नहीं है, I don't have it) says the customer does not have it:
+  an optional box is dropped at once, a required one goes to the end. Still no
   answer the second time: it stays empty, the form prints, and the summary
   sheet says to write it by hand at the bank. After three failed tries the
-  agent says how to do this.
+  agent says how to do this. Only a short reply counts as a skip, and "ના"
+  alone is a plain no. Uploaded forms skip the same way.
+- **The bank can change without losing the form.** "બેંક બદલો" (or "બેંક ખોટી
+  છે", "change bank") in the middle of a form opens only the bank's box; every
+  other answer stays. The new bank's IFSC code is then asked again, because the
+  old one belonged to the old bank. "ફોર્મ બદલો" asks first, since it erases
+  what was filled.
 - **A correction can carry the new value.** "ના, મારો મોબાઇલ નંબર 9876543211
   છે" is read back at once, not answered with "say the number".
 - **Before the final yes** the agent says how many checks the form passed.
@@ -400,10 +408,13 @@ not understood, rejected at the read-back), by form and box only.
 - **Form Studio** (admin page): a curator reviews an uploaded form and saves it
   as a pack on disk. Refused in production without `STUDIO_TOKEN`. Every box
   stays unverified.
+- **Hindi** is in the website's language switch (ગુજરાતી · हिन्दी · English):
+  the agent's sentences, the answer parsers and the app's screens. The long
+  home-page text falls back to English until it is translated.
 - **Marathi** is built as a fourth language: the spoken sentences, the answer
-  parsers, the savings form's labels and the screens. Like Hindi it is hidden
-  from the language switch until a native speaker has reviewed the wording; add
-  `"mr"` to `VISIBLE_LANGS` in `frontend/src/i18n/index.tsx` to show it.
+  parsers, the savings form's labels and the screens. It is hidden from the
+  language switch until a native speaker has reviewed the wording; add `"mr"`
+  to `VISIBLE_LANGS` in `frontend/src/i18n/index.tsx` to show it.
 
 Set `PUBLIC_BASE_URL` to an address a phone can reach. The QR link is built
 from it, and the default `http://localhost:8080` opens only on the same machine.
@@ -480,6 +491,8 @@ Everything runs with none of these set.
 | `VERIFY_SIGNING_KEY` | empty (public demo key) | Base64 Ed25519 private key that signs the Verify QR. Make one with `python -c "from app.forms.verify_qr import new_key_b64; print(new_key_b64())"`. |
 | `CONFIRM_MODE` | `tiered` | `all_explicit` asks for a spoken yes on every box. |
 | `WHATSAPP_PROVIDER`, `EMAIL_PROVIDER` | `mock` (nothing is sent) | Sending the form and the WhatsApp chat. See [docs/whatsapp-setup.md](docs/whatsapp-setup.md) and [docs/email-setup.md](docs/email-setup.md). |
+| `SARVAM_API_KEY`, `GNANI_API_KEY` | empty | One key, or several separated by commas (`SARVAM_API_KEYS` also works). They are used one after another: when a provider refuses a key (out of credits, not valid) the next takes over within the same request. `GET /api/keys` shows how many there are and how many still work, never the keys. |
+| `HOSTED_SPEECH_URL` | `on` in Docker, off outside it | With no speech key of its own, the copy borrows Sarvam speech from the team's server, and the consent question says so. `off` keeps the voice on the machine. |
 | `TELEPHONY_PROVIDER` | `mock` (no phone line) | `exotel` for the phone line; needs `TELEPHONY_WEBHOOK_SECRET`, the Exotel settings, and a server-side speech provider (a Sarvam or OpenAI key, or `HOSTED_SPEECH_URL=on`). |
 | `STUDIO_TOKEN` | empty | Lets Form Studio save a pack when `APP_ENV` is not a development name. |
 | `AADHAAR_QR_CERT_PATH` | empty | A certificate to check the signature of an Aadhaar QR. Without it every QR is "not verified". |
