@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bolo Seva — finale pitch</title>
+<style>
+@font-face { font-family: "Lohit Gujarati"; src: url("../fonts/Lohit-Gujarati.ttf"); }
+@page { size: 1280px 720px; margin: 0; }
+:root {
+  --paper: #FBF6EC; --card: #FFFFFF; --ink: #1B2440; --muted: #5C627A; --line: #E6DCC8;
+  --saffron: #E07B1F; --saffron-soft: #FCEBD3; --green: #1D7A58; --green-soft: #E0F1E8;
+  --brick: #B3412E; --brick-soft: #F8E3DD; --teal: #17667A; --teal-soft: #DDEFF3;
+  --plum: #6B3A7A; --plum-soft: #EEE2F2;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #888; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Segoe UI", "Nirmala UI", "Lohit Gujarati", sans-serif; color: var(--ink); }
+.slide { width: 1280px; height: 720px; background: var(--paper); position: relative; overflow: hidden;
+  padding: 44px 64px 54px; page-break-after: always; break-after: page; display: flex; flex-direction: column; }
+.slide:last-child { page-break-after: auto; break-after: auto; }
+.gu { font-family: "Nirmala UI", "Lohit Gujarati", sans-serif; }
+h1, h2, .serif { font-family: Georgia, "Nirmala UI", serif; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 34px; line-height: 1.16; margin: 12px 0 4px; max-width: 1150px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 1020px; line-height: 1.45; }
+.tag { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; letter-spacing: .13em;
+  text-transform: uppercase; }
+.tag b { padding: 5px 11px; border-radius: 99px; color: #fff; letter-spacing: .1em; }
+.t-story b { background: var(--ink); } .t-story { color: var(--ink); }
+.t-prob b { background: var(--brick); } .t-prob { color: var(--brick); }
+.t-edge b { background: var(--saffron); } .t-edge { color: #A85A10; }
+.t-tech b { background: var(--teal); } .t-tech { color: var(--teal); }
+.t-risk b { background: var(--plum); } .t-risk { color: var(--plum); }
+.body { flex: 1; margin-top: 20px; display: flex; flex-direction: column; min-height: 0; }
+.foot { position: absolute; left: 64px; right: 64px; bottom: 18px; display: flex; justify-content: space-between;
+  font-size: 11.5px; color: #8A8FA3; }
+.src { font-size: 11.5px; color: #8A8FA3; line-height: 1.4; margin-top: auto; padding-top: 10px; }
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.card h3 { font-size: 18px; margin-bottom: 6px; }
+.card p, .card li { font-size: 15px; line-height: 1.45; color: #3A4160; }
+.card ul { padding-left: 18px; } .card li { margin-bottom: 4px; }
+.kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.stat { font-family: Georgia, serif; font-weight: 700; font-size: 46px; line-height: 1; }
+.stat small { font-size: 22px; }
+.c-brick { color: var(--brick); } .c-saffron { color: var(--saffron); } .c-green { color: var(--green); } .c-teal { color: var(--teal); } .c-plum { color: var(--plum); }
+.band { border-radius: 14px; padding: 14px 20px; font-size: 17px; line-height: 1.4; }
+.band.ink { background: var(--ink); color: #fff; } .band.saf { background: var(--saffron-soft); } .band.grn { background: var(--green-soft); }
+.band b.hi { color: #FFC37A; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 14px; font-size: 14.5px; line-height: 1.35; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: #F6EFE0; }
+tr:last-child td { border-bottom: 0; }
+td.y { color: var(--green); font-weight: 700; } td.n { color: var(--brick); font-weight: 600; } td.m { color: #A85A10; font-weight: 600; }
+tr.us td { background: var(--green-soft); font-weight: 600; }
+.pill { display: inline-block; padding: 6px 13px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font-size: 14px; font-weight: 600; margin: 0 6px 6px 0; }
+.num { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 10px; }
+
+/* cover */
+.cover { background: var(--ink); color: #fff; padding: 64px 72px; justify-content: space-between; }
+.cover .sun { position: absolute; right: -160px; top: -160px; width: 560px; height: 560px; border-radius: 50%;
+  background: radial-gradient(circle, #F2A24A 0%, #E07B1F 55%, rgba(224,123,31,0) 72%); opacity: .95; }
+.cover .ring { position: absolute; right: -260px; top: -260px; width: 760px; height: 760px; border-radius: 50%; border: 2px solid rgba(255,255,255,.12); }
+.cover h1 { font-size: 96px; line-height: 1.05; }
+.cover .en { font-family: Georgia, serif; font-size: 44px; font-weight: 700; margin-top: 10px; }
+.cover p { font-size: 20px; line-height: 1.5; color: #D5D9E6; max-width: 760px; margin-top: 18px; }
+.cover .pill { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+
+/* story */
+.beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+.beat { padding: 0 18px 0 0; position: relative; }
+.beat .t { font-family: Georgia, serif; font-weight: 700; font-size: 24px; color: var(--saffron); }
+.beat .t::after { content: ""; display: block; height: 3px; background: var(--line); margin: 8px 0 12px; }
+.beat:last-child .t { color: var(--brick); }
+.beat h3 { font-size: 17px; margin-bottom: 5px; } .beat p { font-size: 14.5px; line-height: 1.45; color: #3A4160; }
+.quote { font-family: Georgia, serif; font-size: 27px; line-height: 1.3; font-weight: 700; }
+.who { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.av { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: 700; font-size: 20px; color: #fff; flex: none; }
+.said { font-family: Georgia, "Nirmala UI", serif; font-style: italic; font-size: 16px; line-height: 1.4; color: var(--ink); border-left: 3px solid var(--saffron); padding-left: 12px; margin: 10px 0; }
+.lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.chat { display: flex; flex-direction: column; gap: 8px; }
+.msg { border-radius: 14px; padding: 9px 14px; max-width: 92%; font-size: 15.5px; line-height: 1.35; }
+.msg small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; font-family: "Segoe UI", sans-serif; }
+.msg.a { background: #fff; border: 1px solid var(--line); align-self: flex-start; }
+.msg.c { background: var(--saffron-soft); align-self: flex-end; }
+.shot { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+.shot img { width: 100%; flex: 1; min-height: 0; height: 100px; object-fit: cover; object-position: left top; display: block; }
+.shot span { font-size: 12.5px; padding: 7px 12px; color: var(--muted); border-top: 1px solid var(--line); }
+.flow { display: flex; align-items: stretch; gap: 10px; }
+.flow .box { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; }
+.flow .box b { display: block; font-size: 15.5px; margin-bottom: 3px; }
+.flow .arr { align-self: center; color: var(--saffron); font-size: 22px; font-weight: 700; }
+.ours { border-left: 5px solid var(--teal); } .rent { border-left: 5px solid #B9BED0; }
+.tight td { padding: 7px 14px; font-size: 14px; } .tight .card { padding: 13px 18px; } .tight .card p { font-size: 14px; }
+.roomy td { padding: 13px 16px; font-size: 15.5px; }
+.big li { font-size: 17px; margin-bottom: 12px; line-height: 1.45; }
+.steps .card { padding: 12px 14px; } .steps .card h3 { font-size: 16px; } .steps .card p { font-size: 13.5px; } .steps .num { width: 28px; height: 28px; font-size: 14px; margin-bottom: 7px; }
+.chat .msg { padding: 6px 13px; font-size: 14.5px; } .chat { gap: 6px; }
+</style>
+</head>
+<body>
+
+<!-- 1 COVER -->
+<section class="slide cover">
+  <div class="sun"></div><div class="ring"></div>
+  <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#C9CEDF;font-weight:700">Scaler × Wispr · India Runs on Voice · Finale · 13 December</div>
+  <div style="position:relative">
+    <h1 class="gu">બોલો સેવા</h1>
+    <div class="en">You speak. We fill the form.</div>
+    <p>A Gujarati-first voice agent that fills real bank and government-scheme forms — over a plain phone call or on the web — and sends the finished form to WhatsApp or email. It already knows what each box wants. You only answer.</p>
+  </div>
+  <div style="position:relative">
+    <span class="pill">10 real forms · 16 everyday tasks</span>
+    <span class="pill">Fill by phone call or on the web</span>
+    <span class="pill">Gujarati · Hindi · English</span>
+    <span class="pill">Filled PDF to WhatsApp or email, password-locked</span>
+  </div>
+</section>
+
+<!-- 2 STORY -->
+<section class="slide">
+  <div class="tag t-story"><b>The story</b> One form, one morning</div>
+  <h2>Rameshbhai knows every answer the form asks. He just can’t write them the way it wants.</h2>
+  <div class="body">
+    <div class="beats">
+      <div class="beat"><div class="t">9:00 am</div><h3>At the bank</h3><p>He farms two acres and speaks Gujarati. He is handed a 20-page form in English block capitals, 47 boxes, one letter to a box.</p></div>
+      <div class="beat"><div class="t">9:20 am</div><h3>“કોઈ ભરી આપો ને?”</h3><p>“Will someone fill it for me?” Nobody at the counter has time. He does not know which boxes are his.</p></div>
+      <div class="beat"><div class="t">10:00 am</div><h3>The helper outside</h3><p>An agent fills it for ₹200. Rameshbhai hands over his Aadhaar and signs a page he cannot read.</p></div>
+      <div class="beat"><div class="t">Next week</div><h3>“One box is wrong.”</h3><p>The form comes back. Another trip, another day’s wage, the same ₹200.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:26px;align-items:stretch">
+      <div class="band ink" style="display:flex;align-items:center"><div class="quote">He doesn’t need a portal.<br>He needs <span style="color:#FFC37A">a listener.</span></div></div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+        <div class="kicker">The same morning, with Bolo Seva</div>
+        <p style="font-size:16.5px">He calls one number from his keypad phone. It asks him short questions in Gujarati, reads every answer back, and sends the bank’s own form — filled, checked, password-locked — to the WhatsApp number he names. He signs it and hands it in.</p>
+      </div>
+    </div>
+    <div class="src">Rameshbhai is a composite, built from the cases on the next slides: the fee, the rejected box and the lost day are each documented there.</div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>2</span></div>
+</section>
+
+<!-- 3 WHO -->
+<section class="slide">
+  <div class="tag t-prob"><b>1 · Problem and market</b> Who exactly</div>
+  <h2>Three people, one question: “What do I write in this box?”</h2>
+  <div class="body">
+    <div class="grid g3" style="flex:1">
+      <div class="card" style="border-top:5px solid var(--brick)">
+        <div class="who"><div class="av" style="background:var(--brick)">1</div><div><h3>The villager with a keypad phone</h3><div style="font-size:13px;color:var(--muted)">Our first user</div></div></div>
+        <p>No smartphone — or has one, but has never opened a bank site. Every scheme, pension and KYC update means a new form.</p>
+        <div class="said">“I ask someone to fill it, and I ask them what to say.”</div>
+        <div class="lbl">Today</div><p>Pays an agent, hands over Aadhaar, loses a day’s wage.</p>
+        <div class="lbl">With us</div><p><b>One phone call in Gujarati.</b> No internet, no reading.</p>
+      </div>
+      <div class="card" style="border-top:5px solid var(--saffron)">
+        <div class="who"><div class="av" style="background:var(--saffron)">2</div><div><h3>The parent and the working adult</h3><div style="font-size:13px;color:var(--muted)">No time for three visits</div></div></div>
+        <p>Opening a child’s account, adding a nominee, redoing KYC. Each needs a trip to find out what the bank even wants.</p>
+        <div class="said">“Tell me the fees, the papers and the form — before I take leave.”</div>
+        <div class="lbl">Today</div><p>Repeat visits; the guardian section missed; form returned.</p>
+        <div class="lbl">With us</div><p><b>Facts first, then the form</b> by web or call — verified, and sent to email or WhatsApp, password-locked.</p>
+      </div>
+      <div class="card" style="border-top:5px solid var(--teal)">
+        <div class="who"><div class="av" style="background:var(--teal)">3</div><div><h3>Gen Z, first account</h3><div style="font-size:13px;color:var(--muted)">No patience for 20 pages</div></div></div>
+        <p>Can read the form. Will not. Does not know what CKYC, a nominee or Form 60 is, and should not have to.</p>
+        <div class="said">“Twenty pages? Just ask me what you need.”</div>
+        <div class="lbl">Today</div><p>Guesses, skips boxes, gets sent back.</p>
+        <div class="lbl">With us</div><p><b>Talk for a few minutes;</b> only their boxes are asked, the rest stay empty on purpose.</p>
+      </div>
+    </div>
+    <div class="band saf" style="margin-top:16px"><b>The common thread:</b> none of them should need to understand the form. Bolo Seva already knows which boxes are theirs and what each one wants.</div>
+    <div class="src">Illustrative personas; the quotes are the questions each group asks, not recorded interviews.</div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>3</span></div>
+</section>
+
+<!-- 4 PAIN -->
+<section class="slide">
+  <div class="tag t-prob"><b>1 · Problem and market</b> How often, and what it costs</div>
+  <h2>Crores of people hold an account. Many cannot read the form it runs on.</h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><div class="stat c-brick">57.5 <small>lakh</small></div><h3 style="margin-top:8px">Jan Dhan accounts in Gujarat lie inoperative</h3><p>29% of 2.01 crore. Waking each one means a KYC form at the branch.</p></div>
+      <div class="card"><div class="stat c-brick">4 <small>in</small> 10</div><h3 style="margin-top:8px">rural women in Gujarat cannot read</h3><p>Rural female literacy is 61.4%. The form is in English capitals.</p></div>
+      <div class="card"><div class="stat c-brick">82%</div><h3 style="margin-top:8px">of rural women have never used the internet</h3><p>An app or a website alone does not reach them. A phone call does.</p></div>
+      <div class="card"><div class="stat c-brick" style="font-size:38px;line-height:46px">₹200–500</div><h3 style="margin-top:8px">charged for a form that should be free</h3><p>Plus a day’s wage, and an Aadhaar number left with a stranger.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><div class="kicker">How often it happens</div>
+        <ul><li>Opening an account, then re-KYC whenever the bank asks.</li><li>Every scheme is its own form: Atal Pension, PMJJBY life cover, PMSBY accident cover.</li><li>Every change is a form too: address, mobile number, nominee.</li></ul></div>
+      <div class="card"><div class="kicker">What one wrong box costs</div>
+        <ul><li>The form is returned; the trip is made again.</li><li>A scholarship or scheme deadline can pass in between.</li><li>An account stays frozen because a KYC form was not re-submitted.</li></ul></div>
+    </div>
+    <div class="src">Gujarat Samachar, RTI data, 16 Sep 2026 · Census 2011, Gujarat primary census abstract · NFHS-5 Gujarat fact sheet (17.5% of rural women have used the internet) · DeshGujarat, 18 Jan 2024</div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>4</span></div>
+</section>
+
+<!-- 5 EVIDENCE + MARKET -->
+<section class="slide">
+  <div class="tag t-prob"><b>1 · Problem and market</b> Evidence and size</div>
+  <h2>The pain is on record. The market is every form a Gujarati family meets.</h2>
+  <div class="body">
+    <div class="grid g2" style="flex:1">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card"><div class="kicker">Evidence from the field</div>
+          <p><b>Tankara, Morbi, January 2024.</b> The Anti-Corruption Bureau trapped a service-centre operator charging villagers ₹200 to ₹500 each to fill PM Vishwakarma forms — forms the centre is already paid to fill for free.</p></div>
+        <div class="card"><div class="kicker">What our own recorded calls taught us</div>
+          <ul><li>Callers answer before the options finish — the agent now listens while it speaks.</li><li>Numbers are said in pairs, “નવ્વાણું છયાસી…”, not digit by digit.</li><li>People ask to go back or hear it again in their own words.</li></ul>
+          <p style="margin-top:6px;color:var(--muted);font-size:13.5px">These are test calls on our live line, a 13-minute Gujarati call among them — not yet a customer study.</p></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column">
+        <div class="kicker">How big</div>
+        <table class="roomy" style="border:0;border-radius:0">
+          <tr><td><b>India</b></td><td>59.09 crore Jan Dhan accounts; 45.95 crore rural or semi-urban</td></tr>
+          <tr><td><b>Gujarat</b></td><td>2.01 crore Jan Dhan accounts · 2.01 crore PMSBY enrolments · 31.67 lakh Atal Pension enrolments</td></tr>
+          <tr><td><b>Our beachhead</b></td><td>About 30 lakh Gujarat households × about 3 bank forms a year ≈ <b>90 lakh form-fills a year</b></td></tr>
+          <tr><td><b>Money already spent</b></td><td>At the going ₹200–500 a form: <b>₹180–450 crore a year</b>, in one state, to informal helpers</td></tr>
+        </table>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">The last two rows are our estimate, still to be verified in the pilot. Every one of these enrolments began with a paper form.</p>
+      </div>
+    </div>
+    <div class="src">DeshGujarat, 18 Jan 2024 · PMJDY progress report, 19 Aug 2026 · Gujarat Samachar, 15 Mar 2026 (Ministry of Finance data) · Gujarat government, Jan Suraksha Santrupti Abhiyan, Aug 2025</div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>5</span></div>
+</section>
+
+<!-- 6 SOLUTION -->
+<section class="slide">
+  <div class="tag t-story"><b>The product</b> What Bolo Seva does</div>
+  <h2>Speak in Gujarati. Get the bank’s own form, filled, on your WhatsApp.</h2>
+  <div class="body">
+    <div class="grid" style="grid-template-columns: 1.25fr 1fr; flex:1">
+      <table>
+        <tr><th style="width:50%">Today</th><th>With Bolo Seva</th></tr>
+        <tr><td class="n">₹200–500 to an agent</td><td class="y">No agent needed</td></tr>
+        <tr><td class="n">A form in English block capitals</td><td class="y">A conversation in Gujarati</td></tr>
+        <tr><td class="n">Needs a smartphone and the internet</td><td class="y">Works on any phone call</td></tr>
+        <tr><td class="n">“Which boxes are mine?”</td><td class="y">Asks only your boxes — 22 of 47 for a minor’s account</td></tr>
+        <tr><td class="n">Aadhaar handed to a stranger</td><td class="y">Aadhaar masked, PDF password-locked</td></tr>
+        <tr><td class="n">One wrong box, another trip</td><td class="y">Checked in code and read back before printing</td></tr>
+        <tr><td class="n">Three visits to learn the fees and papers</td><td class="y">Account facts and what to carry, said up front</td></tr>
+      </table>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="band ink" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+          <div class="kicker" style="color:#C9CEDF">The one idea</div>
+          <div class="serif" style="font-size:25px;line-height:1.3">The app already knows what to fill. <span style="color:#FFC37A">The person only has to answer.</span></div>
+        </div>
+        <div class="card"><div class="kicker">Live demo · about 3 minutes</div>
+          <p><b>Core task:</b> fill a real bank form by voice in Gujarati, hear it read back, receive the locked PDF.</p>
+          <p style="margin-top:5px"><b>Strongest feature:</b> change an answer mid-sentence, and scan the Branch Verify QR on the printed form.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>6</span></div>
+</section>
+
+<!-- 7 COMPETITION -->
+<section class="slide tight">
+  <div class="tag t-edge"><b>2 · Competitive edge</b> How people solve it today</div>
+  <h2>Our real competitor is the helper outside the bank.</h2>
+  <div class="body">
+    <table>
+      <tr><th style="width:23%">Option today</th><th>Works with no smartphone</th><th>Gujarati, by voice</th><th>Fills the bank’s own form</th><th>Checked before it prints</th><th>Cost to the person</th></tr>
+      <tr><td><b>Agent or cyber café</b></td><td class="y">Yes</td><td class="m">Spoken, in person</td><td class="y">Yes, by hand</td><td class="n">No</td><td class="n">₹200–500 + Aadhaar exposed</td></tr>
+      <tr><td><b>Bank counter or bank mitra</b></td><td class="y">Yes</td><td class="m">If staff have time</td><td class="y">Yes, by hand</td><td class="m">Sometimes</td><td class="n">A day’s wage in the queue</td></tr>
+      <tr><td><b>Service centre (CSC)</b></td><td class="y">Yes</td><td class="m">In person</td><td class="m">Scheme forms</td><td class="n">No</td><td class="n">Travel, and often a fee</td></tr>
+      <tr><td><b>Bank apps, net banking, video KYC</b></td><td class="n">No</td><td class="n">Mostly English, screen-first</td><td class="n">Own flows only</td><td class="y">Yes</td><td class="m">Free, if you can use it</td></tr>
+      <tr><td><b>A general AI chatbot</b></td><td class="n">No</td><td class="m">Can explain</td><td class="n">No — cannot put ink in a box</td><td class="n">No, and may invent</td><td class="m">Free</td></tr>
+      <tr class="us"><td><b>Bolo Seva</b></td><td class="y">Yes — a phone call</td><td class="y">Yes</td><td class="y">Yes — the original PDF</td><td class="y">Yes — in code, then read back</td><td class="y">₹0 to the person</td></tr>
+    </table>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card"><h3>Why they switch</h3><p>They already ask someone aloud. We are the same habit — minus the fee, the trip and the stranger holding their Aadhaar.</p></div>
+      <div class="card"><h3>Why voice wins here</h3><p>Reading English and writing in boxes are the barriers. Speaking is not. A 47-box form is frightening; forty short questions are not.</p></div>
+      <div class="card"><h3>We replace the helper, not the bank</h3><p>The customer still signs and submits at the branch. No bank integration is needed to start.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>7</span></div>
+</section>
+
+<!-- 8 MOAT + ADOPTION -->
+<section class="slide">
+  <div class="tag t-edge"><b>2 · Competitive edge</b> Hard to copy, realistic to adopt</div>
+  <h2>The moat: checked forms, a Gujarati ear, and trust.</h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card" style="border-top:5px solid var(--saffron)"><div class="kicker">Data</div><h3>Reviewed field maps</h3><p>Our scanner proposed 610 positions on one 20-page form; people curated them into a map anchored to the label text. Each new form adds to a library a copycat must rebuild box by box.</p></div>
+      <div class="card" style="border-top:5px solid var(--saffron)"><div class="kicker">Language</div><h3>How Gujaratis actually talk</h3><p>Numbers said in pairs, dates in words, names spelt to fit boxes, addresses, a mid-sentence correction. 657 spoken-style variants are replayed on every change.</p></div>
+      <div class="card" style="border-top:5px solid var(--saffron)"><div class="kicker">Trust</div><h3>We never touch the money</h3><p>No login, no OTP, no signature, no submission. A signed QR lets the branch check every box. That restraint is why a bank mitra can put it in front of a customer.</p></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.15fr 1fr;margin-top:18px;flex:1">
+      <div class="card"><div class="kicker">Distribution and a realistic adoption path</div>
+        <table style="border:0;border-radius:0">
+          <tr><td style="width:30%"><b>Months 1–3</b></td><td>10 bank mitras and service-centre operators, who fill these forms all day → about <b>2,500 forms a month</b></td></tr>
+          <tr><td><b>Year 1</b></td><td>500 operators across Gujarat, plus Jan Dhan, re-KYC and scholarship camps → about <b>15 lakh forms</b>, roughly 1 in 6 of our Gujarat estimate</td></tr>
+          <tr><td><b>Then</b></td><td>The direct phone line and the website for families; more banks, one reviewed map each</td></tr>
+        </table>
+        <p style="font-size:13px;color:var(--muted);margin-top:8px">Assumes 10 forms per operator per working day. That figure is ours and is the first thing the pilot measures.</p></div>
+      <div class="card"><div class="kicker">Who pays</div>
+        <p style="font-size:16px"><b>Free for the person filling the form.</b></p>
+        <ul style="margin-top:8px"><li><b>The operator</b>, a small fee per form: they finish more forms an hour with fewer returns.</li><li><b>The bank</b>, which pays today in rejected forms, repeat visits and frozen accounts it must reopen.</li></ul>
+        <p style="font-size:13px;color:var(--muted);margin-top:8px">Pricing is not tested yet.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>8</span></div>
+</section>
+
+<!-- 9 END TO END -->
+<section class="slide">
+  <div class="tag t-tech"><b>3 · Technical depth</b> The whole task, by voice</div>
+  <h2>From “hello” to a filled bank form, with no screen.</h2>
+  <div class="body">
+    <div class="grid steps" style="grid-template-columns:repeat(6,1fr);gap:12px">
+      <div class="card"><div class="num">1</div><h3>You speak</h3><p>Gujarati first. Hindi and English work too. On a call, numbers can be typed on the keypad.</p></div>
+      <div class="card"><div class="num">2</div><h3>It picks the form</h3><p>The bank’s own official PDF, untouched, and says the fees and limits with their dates.</p></div>
+      <div class="card"><div class="num">3</div><h3>It asks only your boxes</h3><p>Rules decide. Under 18? The guardian section appears mid-call.</p></div>
+      <div class="card"><div class="num">4</div><h3>It checks in code</h3><p>Aadhaar checksum, PAN, IFSC against the bank, PIN against the state.</p></div>
+      <div class="card"><div class="num">5</div><h3>It reads it back</h3><p>Part by part, numbers digit by digit, until a clear “<span class="gu">હા</span>”.</p></div>
+      <div class="card"><div class="num">6</div><h3>PDF out</h3><p>To WhatsApp or email, AES-256 locked, signature left empty.</p></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.2fr 1fr;margin-top:14px;flex:1">
+      <div class="card" style="padding:14px 18px"><div class="kicker">How it sounds</div>
+        <div class="chat gu">
+          <div class="msg a">તમારો મોબાઇલ નંબર કહો.<small>Tell me your mobile number.</small></div>
+          <div class="msg c">નવ્વાણું છયાસી અઠયાસી સિત્યોતેર અઠાણું<small>“Ninety-nine, eighty-six, eighty-eight…” — in pairs, as people say it.</small></div>
+          <div class="msg a">એક એક અંક: ૯ ૯ ૮ ૬ ૮ ૮ ૭ ૭ ૯ ૮. બરાબર?<small>Digit by digit: 9 9 8 6 8 8 7 7 9 8. Is that right?</small></div>
+          <div class="msg c">મારું નામ સુરેશ પટેલ છે.<small>A correction in the middle of another question — it fixes the name, then returns.</small></div>
+        </div>
+        <p style="margin-top:10px;font-size:14px"><b>Mixed Gujarati-English answers work too</b> — the way people really speak. Our 657 test answers include code-mixed ones.</p></div>
+      <div class="card"><div class="kicker">It catches what a clerk would send you home for</div>
+        <ul><li><b>An IFSC of another bank:</b> asked again; after three tries the box is left blank, never wrong.</li><li><b>Answers that cannot go together:</b> a PIN from another state, a guardian who is a child.</li><li><b>Not eligible for a scheme:</b> it says why and makes no PDF.</li><li><b>An OTP or PIN read out:</b> refused, never stored, with the 1930 helpline.</li><li><b>“<span class="gu">રકમ બદલવી છે</span>”:</b> change any box, then carry on.</li></ul></div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>9</span></div>
+</section>
+
+<!-- 10 ARCHITECTURE -->
+<section class="slide">
+  <div class="tag t-tech"><b>3 · Technical depth</b> What we built ourselves</div>
+  <h2>Not a chatbot: the model never decides what to ask or print.</h2>
+  <div class="body">
+    <div class="flow">
+      <div class="box"><b>Two doors</b>Phone call (Exotel voice stream) · Web desk, with the live form on screen</div>
+      <div class="arr">→</div>
+      <div class="box"><b>Speech</b>Gnani, then Sarvam, then the browser or our own on-device voice</div>
+      <div class="arr">→</div>
+      <div class="box" style="flex:1.5;border:2px solid var(--teal)"><b>Our conversation engine</b>Intent → extract → validate → read back → next question, chosen by a state machine</div>
+      <div class="arr">→</div>
+      <div class="box"><b>The bank’s PDF</b>Filled box by box, signed QR, locked, delivered</div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.7fr 1fr;margin-top:16px;flex:1">
+      <div class="card ours"><div class="kicker" style="color:var(--teal)">Built by us, on top of the APIs</div>
+        <div class="grid g2" style="gap:6px 22px">
+          <ul><li><b>State machine and planner:</b> form rules pick the next box.</li><li><b>Gujarati parsers:</b> paired numbers, dates, names, addresses, spoken email.</li><li><b>Validators:</b> Verhoeff for Aadhaar, PAN, IFSC, PIN, cross-checks.</li><li><b>PDF filler:</b> one capital to a cell, width measured against the real font.</li></ul>
+          <ul><li><b>Form scanner:</b> upload any PDF or photo; it finds the boxes, even in old Gujarati fonts.</li><li><b>Branch Verify QR:</b> Ed25519-signed; a box changed by pen shows “Not valid”.</li><li><b>Scam guard</b> and consent receipt.</li><li><b>Fallback chains</b> and a 22.5M-parameter local voice.</li></ul>
+        </div></div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card rent"><div class="kicker">Rented, and replaceable</div><p>Speech-to-text and text-to-speech, the phone line, WhatsApp and email delivery. A model may suggest a value for one box; code decides.</p></div>
+        <div class="card" style="flex:1"><div class="kicker">Proof, not promise</div>
+          <p><b>2,891</b> automated tests · <b>10</b> real forms · <b>16</b> tasks · <b>2</b> ways to fill.</p><p style="margin-top:5px">One test replays a conversation with the model on and off: the questions must come in the same order.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>10</span></div>
+</section>
+
+<!-- 11 OUTPUT -->
+<section class="slide">
+  <div class="tag t-tech"><b>3 · Technical depth</b> What the customer carries to the bank</div>
+  <h2>The bank’s own form, filled the bank’s way, and verifiable.</h2>
+  <div class="body">
+    <div class="grid" style="grid-template-columns:.8fr 1.25fr 1fr;flex:1">
+      <div class="shot"><img src="../images/filled-form.png" alt=""><span>From the running app: one capital letter to a cell, signature box left empty.</span></div>
+      <div class="shot"><img src="summary-crop.png" alt="" style="object-fit:contain;object-position:top;padding:10px 6px 0"><span>Our summary sheet: every value in plain words, where to sign, what to carry.</span></div>
+      <div class="tight" style="display:flex;flex-direction:column;gap:10px">
+        <div class="card"><h3>Untouched original</h3><p>We add a text layer to the bank’s PDF and nothing else. Signature, photo and thumb boxes stay empty on purpose.</p></div>
+        <div class="card"><h3>Verified</h3><p>A signed Branch Verify QR. Any phone checks it; an altered box no longer matches.</p></div>
+        <div class="card"><h3>Locked when it leaves</h3><p>AES-256 on WhatsApp or email. The password is the customer’s date of birth and is never sent in the message.</p></div>
+        <div class="card"><h3>Private</h3><p>Aadhaar confirmed by its last four digits only; answers kept 12 hours at most.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>11</span></div>
+</section>
+
+<!-- 12 RISKS -->
+<section class="slide roomy">
+  <div class="tag t-risk"><b>4 · Risks and challenges</b> What could kill it, and the fallback</div>
+  <h2>Every risk has a fallback that is already in the code.</h2>
+  <div class="body">
+    <table>
+      <tr><th style="width:21%">Risk</th><th style="width:33%">What goes wrong</th><th>Fallback today</th></tr>
+      <tr><td><b>Accuracy of speech</b></td><td>A dialect, a noisy street or a weak line makes the recogniser mishear.</td><td>Every risky value is read back digit by digit; numbers can be keyed on the phone; rule parsers, not the model, decide; after three tries the box stays blank, never wrong.</td></tr>
+      <tr><td><b>API cost or outage</b></td><td>A speech vendor raises prices or goes down mid-call.</td><td>Gnani → Sarvam → browser or our local voice, each falling back to the next. Fixed lines are pre-recorded. The keyless path costs ₹0 a form.</td></tr>
+      <tr><td><b>Consent and privacy</b></td><td>We hear Aadhaar, PAN and addresses.</td><td>Spoken consent before the first question; Aadhaar and PAN never sent to a model; masked everywhere; PDFs encrypted; data kept 12 hours at most.</td></tr>
+      <tr><td><b>The branch rejects it</b></td><td>A box lands in the wrong place, or the clerk distrusts a printout.</td><td>It is the bank’s own PDF. Maps stay marked unverified until checked on paper; the Verify QR and summary sheet show the clerk every value.</td></tr>
+      <tr><td><b>Fraud and misuse</b></td><td>Someone imitates us to harvest OTPs or signatures.</td><td>We never ask for an OTP, never log in, never sign, never move money. An OTP said aloud triggers a scam warning and the 1930 helpline.</td></tr>
+      <tr><td><b>Forms change</b></td><td>A bank re-issues its form or stops publishing it.</td><td>Boxes are anchored to label text, and a SHA-256 mismatch warns us. Any other form can be uploaded and mapped on the spot.</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>12</span></div>
+</section>
+
+<!-- 13 UNKNOWNS -->
+<section class="slide">
+  <div class="tag t-risk"><b>4 · Risks and challenges</b> Answered straight</div>
+  <h2>What we don’t know yet — and how one pilot answers it.</h2>
+  <div class="body">
+    <div class="grid g2" style="flex:1">
+      <div class="card" style="border-top:5px solid var(--plum)"><div class="kicker">Not proven yet</div>
+        <ul class="big">
+          <li><b>Real-voice accuracy.</b> Our 657 test answers are written, not recorded. We have no measured accuracy on real Gujarati voices, dialects and noise.</li>
+          <li><b>Branch acceptance.</b> No field map has been checked against a printed copy at a branch.</li>
+          <li><b>Willingness to pay.</b> No operator or bank has been asked for money.</li>
+          <li><b>The size estimate.</b> 90 lakh forms a year is our arithmetic, not a survey.</li>
+          <li><b>Missed-call call-back.</b> Incoming calls work on the live line; calling back has not run on it yet.</li>
+        </ul></div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card" style="flex:1"><div class="kicker">The pilot that settles it · one month</div>
+          <ul class="big"><li>One bank branch and ten bank mitras.</li><li>Record consenting Gujarati speakers and publish the real accuracy figure.</li><li>Print, submit, and count what the branch accepts.</li></ul></div>
+        <div class="card"><div class="kicker">What we will measure</div>
+          <span class="pill">Minutes to a submit-ready form</span><span class="pill">First-time rejection rate</span><span class="pill">Share finished by voice alone</span><span class="pill">Forms per operator per day</span></div>
+        <div class="band ink">If the speech layer fails completely, the typed path and the keypad still finish the form. <b class="hi">Nothing wrong is ever printed to save a turn.</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Bolo Seva</span><span>13</span></div>
+</section>
+
+<!-- 14 CLOSE -->
+<section class="slide cover">
+  <div class="sun"></div><div class="ring"></div>
+  <div style="font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#C9CEDF;font-weight:700">Bolo Seva · <span class="gu">બોલો સેવા</span></div>
+  <div style="position:relative;max-width:860px">
+    <div class="serif" style="font-size:50px;line-height:1.18">We remove the trip, the English and most of the mistakes.</div>
+    <div class="serif" style="font-size:50px;line-height:1.18;color:#FFC37A;margin-top:10px">The signature is still theirs.</div>
+    <p>Live today: bank, pension and insurance-scheme forms. Next: more banks and Hindi and Marathi, already built. Then: any form a Gujarati family meets — upload it, and it asks.</p>
+  </div>
+  <div style="position:relative">
+    <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#C9CEDF;font-weight:700;margin-bottom:10px">What we are asking for</div>
+    <span class="pill">A pilot with one bank branch</span>
+    <span class="pill">Ten bank mitras for a month</span>
+    <span class="pill">Gujarati voices to test with</span>
+  </div>
+</section>
+
+<script>
+  // ?s=N shows one slide only, for checking a single page.
+  const s = new URLSearchParams(location.search).get('s');
+  if (s) document.querySelectorAll('.slide').forEach((el, i) => { if (i + 1 != +s) el.remove(); });
+</script>
+</body>
+</html>
