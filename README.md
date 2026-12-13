@@ -73,9 +73,10 @@ dependency**.
 through the browser's own engine, so the audio goes wherever that browser sends
 it (Chrome sends it to Google) and never to a server we run. [A voice of our
 own](#a-voice-of-our-own) keeps it off both. The filled PDF is built on your
-machine either way. For Sarvam-quality Gujarati without a key of your own, set
-`HOSTED_SPEECH_URL=on` to borrow the public Bolo Seva server; that is off until
-you ask for it, and when it is on the agent says so, in the customer's own
+machine either way. For Sarvam-quality Gujarati without a key of your own,
+`HOSTED_SPEECH_URL=on` borrows the public Bolo Seva server. `docker compose`
+turns it on by default (set `HOSTED_SPEECH_URL=off` to keep the voice on your
+machine); outside Docker it is off until you ask for it. When it is on the agent says so, in the customer's own
 language, in the consent question it will not move past without a spoken yes.
 
 ### A voice of our own

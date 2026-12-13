@@ -72,10 +72,13 @@ describe("Marathi in the language list", () => {
     expect(LANG_CODE.mr).toBe("mr-IN");
   });
 
-  it("is hidden from the switch by default, like Hindi", () => {
+  it("is hidden from the switch by default", () => {
     // Showing a language to the public is the owner's decision: add "mr" to VISIBLE_LANGS.
     expect(VISIBLE_LANGS).not.toContain("mr");
-    expect(VISIBLE_LANGS).not.toContain("hi");
+  });
+
+  it("leaves Hindi shown in the switch, between Gujarati and English", () => {
+    expect(VISIBLE_LANGS).toEqual(["gu", "hi", "en"]);
   });
 });
 

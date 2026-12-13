@@ -25,9 +25,11 @@ services:
       GNANI_TTS_VOICE: ${GNANI_TTS_VOICE:-}
       GNANI_TTS_MODEL: ${GNANI_TTS_MODEL:-}
       # With no key, speech goes through the public Bolo Seva server (its own Sarvam key).
-      # HOSTED_SPEECH_URL=on borrows Sarvam speech from the team's server. Off by
-      # default: without it the voice never leaves this machine.
-      HOSTED_SPEECH_URL: ${HOSTED_SPEECH_URL:-}
+      # On by default in Docker: a fresh clone speaks and hears Gujarati with Sarvam
+      # through the team's server, and the consent question tells the customer so.
+      # A copy with its own Sarvam key uses that key first. "off" keeps the voice
+      # on this machine (the browser's speech instead).
+      HOSTED_SPEECH_URL: ${HOSTED_SPEECH_URL:-on}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-}
       SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-}
       SARVAM_TTS_SPEAKERS: ${SARVAM_TTS_SPEAKERS:-}

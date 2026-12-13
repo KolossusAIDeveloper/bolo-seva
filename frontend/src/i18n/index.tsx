@@ -14,7 +14,7 @@ export const LANGS: readonly Lang[] = ["gu", "hi", "en", "mr"];
  * in i18n/mr.ts, and adding "mr" here shows it. Showing a language to the
  * public is the owner's decision.
  */
-export const VISIBLE_LANGS: readonly Lang[] = ["gu", "en"];
+export const VISIBLE_LANGS: readonly Lang[] = ["gu", "hi", "en"]; // Hindi shown on 13 Dec 2026
 export const LANG_CODE: Record<Lang, LanguageCode> = { gu: "gu-IN", hi: "hi-IN", en: "en-IN", mr: "mr-IN" };
 const STORAGE_KEY = "bolo-seva.lang";
 
