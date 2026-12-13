@@ -23,7 +23,7 @@ from app.agent.strings import loc, t
 from app.agent.yesno import YesNo, is_yes_or_no_word, read_yes_no
 from app.db.models import Awaiting, SessionState
 from app.forms.models import AgentState, FieldDef, FieldType, FormUpdate, InputSource
-from app.forms import lookups
+from app.forms import crosscheck, lookups
 from app.forms.pack import FormPack
 from app.language.normalize import tokens
 
@@ -266,6 +266,8 @@ class CorrectionMixin:
         quiet = _Turn()  # the box is emptied as in any correction, without the "let us take it again" line
         self._clear(s, pack, f.id, quiet)
         turn.updates.extend(quiet.updates)
+        if any(u.field_id != f.id and (g := pack.fieldmap.get(u.field_id)) is not None and g.type is FieldType.IFSC for u in quiet.updates):
+            turn.say(t("ifsc_follows_bank", s.language))  # the new bank's code is asked after it
         self._hold(s, f, ex.value, ex.original, ex.warning, src, turn)
         return True
 
@@ -353,6 +355,31 @@ class CorrectionMixin:
         f = pack.fieldmap.get(field_id)
         turn.say(t("correction_go", s.language, label=loc(f.label if f else None, s.language)))
         self._audit(s, "value_cleared", detail={"field_id": field_id})
+        self._clear_ifsc_of_bank(s, pack, field_id, turn)
+
+    def _clear_ifsc_of_bank(self, s: SessionState, pack: FormPack, bank_id: str, turn: _Turn) -> None:
+        """A changed bank takes its IFSC code with it: the old code is of the old bank.
+
+        Kept, it was refused against the new bank, and the bank just given was
+        emptied again (test call, 12 December 2026). The code is asked again
+        after the bank, and the three tries start over.
+        """
+        for ifsc in pack.fieldmap.fields:
+            if ifsc.type is not FieldType.IFSC or ifsc.id == bank_id:
+                continue
+            partner = crosscheck.ifsc_partner(pack, ifsc)
+            if partner is None or partner.id != bank_id:
+                continue
+            s.retries.pop("ifsc_bank", None)
+            s.blank_by_choice = [i for i in s.blank_by_choice if i != ifsc.id]
+            if s.values.get(ifsc.id) in (None, ""):
+                continue
+            s.values.pop(ifsc.id, None)
+            s.originals.pop(ifsc.id, None)
+            s.read_ok = [i for i in s.read_ok if i != ifsc.id]
+            turn.updates.append(FormUpdate(field_id=ifsc.id, value=None, source=InputSource.TYPED))
+            turn.say(t("ifsc_follows_bank", s.language))
+            self._audit(s, "value_cleared", detail={"field_id": ifsc.id, "with": bank_id})
 
     # ------------------------------------------------- "don't have", "later"
 

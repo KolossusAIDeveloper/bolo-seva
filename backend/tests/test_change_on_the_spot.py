@@ -147,14 +147,85 @@ def test_words_that_answer_the_open_box_are_its_answer() -> None:
 
 
 def test_the_box_asked_to_change_comes_before_an_earlier_empty_box() -> None:
-    """The bank was refused for the IFSC code; "IFSC બદલો" then asks the IFSC code, not the bank."""
+    """The IFSC code is empty after a new bank; "ખાતા નંબર બદલો" then asks the account number, not the IFSC code."""
     engine, sid, _ = _neft_at("mobile")
     engine.run_turn(sid, "તેમની બેંક બદલો", None, "typed")
     engine.run_turn(sid, "એચડીએફસી બેંક", None, "typed")
+    assert engine.run_turn(sid, YES, None, "typed").current_field == "beneficiary_ifsc"
+    asked = engine.run_turn(sid, "તેમનો ખાતા નંબર બદલો", None, "typed")
+    assert asked.current_field == "beneficiary_account_no"
+
+
+@pytest.mark.parametrize("said", ["બેંક બદલો", "બેંક ખોટી છે", "change bank", "बैंक बदलो"])
+def test_change_bank_after_a_refused_ifsc_opens_the_bank_box_only(said: str) -> None:
+    """The IFSC code was refused for the bank; "બેંક બદલો" changes that bank, not the whole form
+    (test call, 12 December 2026: every answer was thrown away and the form chosen again)."""
+    engine, sid, _ = _neft_at("beneficiary_ifsc")
+    engine.run_turn(sid, "HDFC0001234", None, "typed")
     refused = engine.run_turn(sid, YES, None, "typed")
-    assert refused.current_field == "beneficiary_bank" and "State Bank of India" in refused.agent_text
-    asked = engine.run_turn(sid, "તેમનો IFSC કોડ બદલો", None, "typed")
+    assert refused.current_field == "beneficiary_ifsc" and "HDFC" in refused.agent_text
+    before = dict(engine.get(sid).values)
+    opened = engine.run_turn(sid, said, None, "typed")
+    s = engine.get(sid)
+    assert s.form_id == "bob_neft_rtgs_slip" and opened.current_field == "beneficiary_bank"
+    assert {k: v for k, v in before.items() if k != "beneficiary_bank"} == {
+        k: v for k, v in s.values.items() if k != "beneficiary_bank"
+    }
+    engine.run_turn(sid, "એચડીએફસી બેંક", None, "typed")
+    assert engine.run_turn(sid, YES, None, "typed").current_field == "beneficiary_ifsc"
+    assert s.values["sender_name"] == "RAMESH PATEL"
+
+
+@pytest.mark.parametrize("said", ["બેંક બદલો", "તેમની બેંક બદલો", "બેંક બદલો એચડીએફસી બેંક"])
+def test_a_changed_bank_asks_its_ifsc_code_again(said: str) -> None:
+    """The old IFSC code is of the old bank: it goes with it, is asked after the new
+    bank, and the form then goes on where it was (12 December 2026)."""
+    engine, sid, _ = _neft_at("amount")
+    assert engine.get(sid).values["beneficiary_ifsc"] == "SBIN0005678"
+    reply = engine.run_turn(sid, said, None, "typed")
+    assert "beneficiary_ifsc" not in engine.get(sid).values and "IFSC" in reply.agent_text
+    if not reply.needs_confirm:
+        engine.run_turn(sid, "એચડીએફસી બેંક", None, "typed")
+    asked = engine.run_turn(sid, YES, None, "typed")
     assert asked.current_field == "beneficiary_ifsc"
+    engine.run_turn(sid, "HDFC0001234", None, "typed")
+    back = engine.run_turn(sid, YES, None, "typed")
+    s = engine.get(sid)
+    assert s.values["beneficiary_bank"] == "HDFC BANK" and s.values["beneficiary_ifsc"] == "HDFC0001234"
+    assert back.current_field == "amount"
+
+
+def test_changing_another_box_keeps_the_ifsc_code() -> None:
+    engine, sid, _ = _neft_at("amount")
+    engine.run_turn(sid, "તેમનું નામ બદલો", None, "typed")
+    assert engine.get(sid).values["beneficiary_ifsc"] == "SBIN0005678"
+
+
+def test_change_bank_with_the_new_bank_in_the_same_words() -> None:
+    engine, sid, _ = _neft_at("mobile")
+    held = engine.run_turn(sid, "બેંક બદલો એચડીએફસી બેંક", None, "typed")
+    assert held.current_field == "beneficiary_bank" and held.needs_confirm and "HDFC" in held.agent_text
+
+
+def test_a_form_without_a_bank_box_changes_its_ifsc_code() -> None:
+    engine = ConversationEngine(
+        SessionStore(":memory:"), REGISTRY, today=lambda: dt.date(2026, 12, 2), confirm_mode="all_explicit"
+    )
+    pack = REGISTRY.get("bob_pmjjby_consent")
+    sid = engine.create_session("bob_pmjjby_consent", "pmjjby_enrol", Language.GU).session_id
+    s = engine.get(sid)
+    assert engine._bank_box(s, pack, engine._plan(s, pack)) == "ifsc"
+
+
+def test_change_form_asks_before_it_erases_and_no_keeps_the_form() -> None:
+    engine, sid, _ = _neft_at("mobile")
+    asked = engine.run_turn(sid, "ફોર્મ બદલો", None, "typed")
+    assert asked.needs_confirm and engine.get(sid).form_id == "bob_neft_rtgs_slip"
+    kept = engine.run_turn(sid, "ના", None, "typed")
+    assert kept.current_field == "mobile" and engine.get(sid).values["sender_name"] == "RAMESH PATEL"
+    engine.run_turn(sid, "બીજું ફોર્મ", None, "typed")
+    engine.run_turn(sid, YES, None, "typed")
+    assert engine.get(sid).form_id is None and not engine.get(sid).values
 
 
 def test_every_amount_box_follows_a_changed_amount() -> None:

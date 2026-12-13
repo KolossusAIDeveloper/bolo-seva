@@ -1,6 +1,6 @@
 import type { LanguageCode } from "@/lib/contracts";
-import { setSpeaking } from "@/lib/voiceSignal";
-import { SPEECH_RATE, applyBrowserVoice, speechRate } from "@/lib/speech";
+import { setSpeaking, setSpeechProgress } from "@/lib/voiceSignal";
+import { SPEECH_RATE, speakPieces, speechRate } from "@/lib/speech";
 
 /**
  * The agent's voice from /ws/voice (V-1). The server sends one reply's audio
@@ -182,7 +182,10 @@ const playWithAudioElement: PlayClip = (bytes, mime) => {
   };
   audio.onended = () => finish(true);
   audio.onerror = () => finish(false);
-  audio.onplaying = () => setSpeaking(true);
+  audio.onplaying = () => {
+    setSpeaking(true);
+    setSpeechProgress(() => (audio.duration > 0 && Number.isFinite(audio.duration) ? audio.currentTime / audio.duration : null));
+  };
   audio.play().catch(() => finish(false)); // autoplay blocked, or the format is not supported
   return {
     done,
@@ -200,32 +203,6 @@ const playWithAudioElement: PlayClip = (bytes, mime) => {
  * when the line ended, was cancelled, or could not be spoken at all.
  */
 export function speakInBrowser(text: string, lang: LanguageCode, onEnd?: () => void): void {
-  let ended = false;
-  const end = () => {
-    if (ended) return;
-    ended = true;
-    onEnd?.();
-  };
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    end();
-    return;
-  }
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    applyBrowserVoice(u, lang);
-    u.rate = speechRate();
-    u.onstart = () => setSpeaking(true);
-    u.onend = () => {
-      setSpeaking(false);
-      end();
-    };
-    u.onerror = () => {
-      setSpeaking(false);
-      end();
-    };
-    window.speechSynthesis.speak(u);
-  } catch {
-    end();
-  }
+  // In pieces, with its place reported: see lib/speech.ts speakPieces.
+  speakPieces(text, lang, onEnd);
 }

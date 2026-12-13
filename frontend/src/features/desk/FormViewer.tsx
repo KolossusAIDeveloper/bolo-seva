@@ -9,9 +9,9 @@ import { displayTexts, fieldGeometry, toPercent, type PdfBox, derivedSource } fr
 import { boxStatus, type BoxStatus, type ConversationState } from "@/features/desk/conversation/reducer";
 import { useI18n } from "@/i18n";
 import { penFeedback } from "@/lib/inkFeedback";
-import { readBackOrder, readingAt } from "@/lib/readBack";
+import { readBackOrder, readingAt, readingAtFraction } from "@/lib/readBack";
 import { SPEECH_RATE, speechRate } from "@/lib/speech";
-import { isSpeaking, useSpeaking } from "@/lib/voiceSignal";
+import { isSpeaking, speechProgress, useSpeaking } from "@/lib/voiceSignal";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -94,7 +94,14 @@ function useReadBackCursor(conv: ConversationState): string | null {
     }
     const start = performance.now();
     const rate = speechRate() / SPEECH_RATE.normal;
-    const timer = window.setInterval(() => setReading(readingAt(marks, text.length, performance.now() - start, rate)), 120);
+    // The voice's own place when the player knows it (the audio's position, the word
+    // being said); a guess from the time only when it does not.
+    const tick = () => {
+      const frac = speechProgress();
+      setReading(frac != null ? readingAtFraction(marks, frac) : readingAt(marks, text.length, performance.now() - start, rate));
+    };
+    tick();
+    const timer = window.setInterval(tick, 100);
     return () => window.clearInterval(timer);
   }, [speaking, marks, text.length]);
   return reading;
@@ -137,6 +144,7 @@ function FieldOverlay({
   animate,
   picked,
   reading,
+  quiet,
   done,
   heard,
   onPick,
@@ -149,6 +157,8 @@ function FieldOverlay({
   animate: boolean;
   picked: boolean;
   reading: boolean;
+  /** A read-back is being said and this is not the box being read: no frame, so one box stands out. */
+  quiet?: boolean;
   done: boolean;
   /** What the customer said for this box, floated above it just before it is written. */
   heard?: string;
@@ -194,7 +204,7 @@ function FieldOverlay({
           </span>
         </Rect>
       )}
-      <Rect box={g.outline} page={page} fieldId={field.id} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]", reading && "read-glow", status === "sign" && done && "sign-here")} />
+      <Rect box={g.outline} page={page} fieldId={field.id} onClick={() => onPick(field.id)} label={pick(field.label)} className={cx(quiet ? "transition-shadow duration-300" : ZONE[status], picked && "outline outline-[.45cqw] outline-now outline-offset-[.4cqw]", reading && "read-glow", status === "sign" && done && "sign-here")} />
     </>
   );
 }
@@ -304,6 +314,7 @@ export function FormViewer({ form, conv, zoom, picked, onPick, active = true }: 
                   heard={heardText}
                   done={conv.state === "RENDER_PDF" || conv.state === "DELIVER"}
                   reading={readingId != null && (parentOf.get(f.id) ?? f.id) === readingId}
+                  quiet={readingId != null && (parentOf.get(f.id) ?? f.id) !== readingId}
                   onPick={(id) => onPick(parentOf.get(id) ?? id)}
                 />
               ))}

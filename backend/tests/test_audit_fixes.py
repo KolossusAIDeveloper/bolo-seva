@@ -352,8 +352,11 @@ def test_a_date_inside_a_sentence():
 
 
 def test_change_bank_starts_the_choice_again_and_forgets_the_answers():
+    """The demo form has no bank box: "બેંક બદલો" means another form, after a yes."""
     e = _engine()
     sid, r = _talk(e, ["હા", "ડેમો બેંક", "રમેશભાઈ પટેલ", "હા", "બેંક બદલો"])
+    assert r.needs_confirm and e.get(sid).values  # nothing is erased on two words
+    r = e.run_turn(sid, "હા", None, "typed")
     st = e.get(sid)
     assert r.state is AgentState.BANK_PICK and not st.values and st.form_id is None
 

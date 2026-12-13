@@ -20,7 +20,9 @@
     {"say": "हिंदी में बोलो", "language": "hi-IN", "state": "SECTION_READ_BACK",
      "agent_contains": ["अब हम हिंदी में बात करेंगे", "पूरा नाम: RAMESH PATEL"], "note": "the place is kept: the read-back comes again, in Hindi"},
     {"say": "हाँ", "state": "FINAL_CONFIRM"},
-    {"say": "change form", "state": "BANK_PICK", "language": "hi-IN", "agent_contains": ["फिर से बैंक और फ़ॉर्म चुनते हैं"],
+    {"say": "change form", "state": "FINAL_CONFIRM", "needs_confirm": true, "agent_contains": ["मिट जाएगा"],
+     "note": "answers are never erased on two words: a yes first"},
+    {"say": "हाँ", "state": "BANK_PICK", "language": "hi-IN", "agent_contains": ["फिर से बैंक और फ़ॉर्म चुनते हैं"],
      "values": {"full_name": null, "dob": null, "gender": null, "mobile": null},
      "note": "the answers were for the other form: none of them may survive"},
     {"say": "ડેમો બેંક", "state": "FILLING", "current_field": "full_name", "language": "hi-IN",
@@ -32,7 +34,7 @@
   "expect": {
     "state": "RENDER_PDF",
     "confirmed": true,
-    "turns": 28,
+    "turns": 29,
     "language": "gu-IN",
     "values": {"full_name": "RAMESH PATEL", "dob": "1991-04-17", "gender": "M", "mobile": "9876543210"},
     "pdf": true

@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { LanguageCode } from "@/lib/contracts";
-import { setSpeaking } from "@/lib/voiceSignal";
+import { setSpeaking, setSpeechProgress } from "@/lib/voiceSignal";
 
 /**
  * Browser speech: the keyless path (docs/design-rules.md).
@@ -57,7 +57,11 @@ async function speakViaServer(text: string, lang: LanguageCode, mine: number): P
   // The server's recording is at normal speed; 1 keeps it as it is.
   playing.playbackRate = rate / SPEECH_RATE.normal;
   playing.onended = stopServerAudio;
-  playing.onplaying = () => setSpeaking(true);
+  const audio = playing;
+  playing.onplaying = () => {
+    setSpeaking(true);
+    setSpeechProgress(() => (audio.duration > 0 && Number.isFinite(audio.duration) ? audio.currentTime / audio.duration : null));
+  };
   await playing.play().catch(() => browserSpeak(text, lang)); // autoplay blocked: use the browser voice
 }
 
@@ -103,20 +107,103 @@ export function applyBrowserVoice(u: SpeechSynthesisUtterance, lang: LanguageCod
   if (choice.voice) u.voice = choice.voice;
 }
 
-function browserSpeak(text: string, lang: LanguageCode): boolean {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    applyBrowserVoice(u, lang);
-    u.rate = rate;
-    u.onstart = () => setSpeaking(true);
-    u.onend = u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(u);
-    return true;
-  } catch {
+/**
+ * A long line in pieces of at most this many characters. Chrome stops a long
+ * utterance after about fifteen seconds without a word, so a read-back of a
+ * whole part was cut off before its last box (test of 12 December 2026).
+ */
+const PIECE_CHARS = 160;
+
+/** The line split at its own pauses (";", ".", "।", "?", "!", ","), each piece short enough to be said whole. */
+export function speechPieces(text: string, max = PIECE_CHARS): string[] {
+  const parts = text.match(/[^;.।?!,]+[;.।?!,]*\s*/g) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const part of parts) {
+    if (cur && (cur + part).length > max) {
+      out.push(cur);
+      cur = "";
+    }
+    if (part.length > max) {
+      // No pause inside: cut at spaces.
+      for (const word of part.split(/(?<=\s)/)) {
+        if (cur && (cur + word).length > max) {
+          out.push(cur);
+          cur = "";
+        }
+        cur += word;
+      }
+    } else cur += part;
+  }
+  if (cur.trim()) out.push(cur);
+  return out.filter((x) => x.trim());
+}
+
+/**
+ * Say a line with the browser's voice, piece by piece, and tell the read-back glow
+ * where it is: the word being said when the voice reports words, else an estimate
+ * inside the piece being said. `onEnd` is called once, when the last piece ended,
+ * was cancelled or could not be spoken.
+ */
+let pieceLine = 0;
+
+export function speakPieces(text: string, lang: LanguageCode, onEnd?: () => void): boolean {
+  let ended = false;
+  const mine = ++pieceLine;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    // A line cancelled by a newer one ends late: it must not say the newer one stopped.
+    if (mine === pieceLine) setSpeaking(false);
+    onEnd?.();
+  };
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    end();
     return false;
   }
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const pieces = speechPieces(text);
+    const total = pieces.reduce((n, x) => n + x.length, 0) || 1;
+    let offset = 0;
+    let pieceLen = 0;
+    let pieceStart = 0;
+    let word: number | null = null;
+    const read = () => {
+      const inPiece = word ?? Math.min(pieceLen, ((performance.now() - pieceStart) / 1000) * 13 * (rate / SPEECH_RATE.normal));
+      return (offset + inPiece) / total;
+    };
+    pieces.forEach((piece, i) => {
+      const u = new SpeechSynthesisUtterance(piece);
+      applyBrowserVoice(u, lang);
+      u.rate = rate;
+      const before = pieces.slice(0, i).reduce((n, x) => n + x.length, 0);
+      u.onstart = () => {
+        offset = before;
+        pieceLen = piece.length;
+        pieceStart = performance.now();
+        word = null;
+        setSpeaking(true);
+        setSpeechProgress(read);
+      };
+      u.onboundary = (e) => {
+        if (typeof e.charIndex === "number") word = e.charIndex;
+      };
+      u.onerror = end;
+      if (i === pieces.length - 1) u.onend = end;
+      synth.speak(u);
+    });
+    if (!pieces.length) end();
+    return true;
+  } catch {
+    end();
+    return false;
+  }
+}
+
+function browserSpeak(text: string, lang: LanguageCode): boolean {
+  return speakPieces(text, lang);
 }
 
 /** Stop any speech now. Called when the customer presses the mic (barge-in). */

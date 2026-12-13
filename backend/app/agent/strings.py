@@ -397,6 +397,24 @@ S: dict[str, dict[str, str]] = {
         "mr": "फॉर्ममध्ये असे लिहिले जाईल: {letters}. बरोबर आहे का?",
         "en": "The form will say: {letters}. Is that right?",
     },
+    "ifsc_follows_bank": {
+        "gu": "બેંક બદલાય તો IFSC કોડ પણ નવી બેંકનો જોઈએ, એ પણ ફરીથી પૂછીશ.",
+        "hi": "बैंक बदले तो IFSC कोड भी नए बैंक का चाहिए, वह भी फिर से पूछूँगा।",
+        "mr": "बँक बदलली तर IFSC कोडही नव्या बँकेचा हवा, तोही पुन्हा विचारेन.",
+        "en": "A new bank needs its own IFSC code too, so I will ask for that again.",
+    },
+    "leave_form_ask": {
+        "gu": "આમ કરીએ તો અત્યાર સુધી ભરેલું બધું ભૂંસાઈ જશે. ખરેખર બીજું ફોર્મ ભરવું છે? 'હા' કે 'ના' કહો.",
+        "hi": "ऐसा करने पर अब तक भरा सब कुछ मिट जाएगा। क्या सच में दूसरा फ़ॉर्म भरना है? 'हाँ' या 'नहीं' कहें।",
+        "mr": "असे केल्यास आतापर्यंत भरलेले सगळे पुसले जाईल. खरंच दुसरा फॉर्म भरायचा आहे का? 'हो' किंवा 'नाही' सांगा.",
+        "en": "Everything filled so far will be erased. Do you really want another form? Say yes or no.",
+    },
+    "form_kept": {
+        "gu": "ઠીક છે, આ જ ફોર્મ ચાલુ રાખીએ.",
+        "hi": "ठीक है, यही फ़ॉर्म आगे भरते हैं।",
+        "mr": "ठीक आहे, हाच फॉर्म पुढे भरूया.",
+        "en": "All right, we carry on with this form.",
+    },
     "form_restarted": {
         "gu": "બરાબર, ફરીથી બેંક અને ફોર્મ પસંદ કરીએ.",
         "hi": "ठीक है, फिर से बैंक और फ़ॉर्म चुनते हैं।",
@@ -822,6 +840,12 @@ S: dict[str, dict[str, str]] = {
         "hi": "फ़ॉर्म किस WhatsApp नंबर पर भेजूँ? दस अंकों का नंबर बताइए। न भेजना हो तो 'नहीं' कहिए।",
         "mr": "फॉर्म कोणत्या WhatsApp नंबरवर पाठवू? दहा अंकांचा नंबर सांगा. पाठवायचा नसेल तर 'नाही' म्हणा.",
         "en": "Which WhatsApp number shall I send the form to? Say the ten digits. Say 'no' if you do not want it sent.",
+    },
+    "deliver_other_number": {
+        "gu": "ભલે, એ નંબર પર નહીં મોકલું.",
+        "hi": "ठीक है, उस नंबर पर नहीं भेजूँगा।",
+        "mr": "ठीक आहे, त्या नंबरवर पाठवणार नाही.",
+        "en": "All right, not to that number.",
     },
     "deliver_ask_email": {
         "gu": "ફોર્મ ઇમેલથી મોકલું? ઇમેલ સરનામું લખો કે બોલો. ન મોકલવું હોય તો 'ના' કહો.",

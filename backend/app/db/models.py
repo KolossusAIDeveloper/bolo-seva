@@ -24,6 +24,7 @@ class Awaiting(StrEnum):
     FIELD_CHOICE = "field_choice"  # "which box do you want to change?"
     SPELLING = "spelling"  # a name heard wrong twice: spell it, letter by letter
     BOX_GUESS = "box_guess"  # "do you want to change <box>?": the box the words fit best, for a yes
+    LEAVE_FORM = "leave_form"  # "everything filled will be erased: another form?": a yes before the answers go
 
 
 class PendingValue(BaseModel):

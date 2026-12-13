@@ -32,6 +32,8 @@ Functions for the forms and PDF side:
 
 from __future__ import annotations
 
+import re
+
 import datetime as dt
 import threading
 import uuid
@@ -90,17 +92,19 @@ from app.agent.handlers.stats import (  # noqa: F401 - names re-exported for old
     _audit_is_kept,
 )
 from app.agent.extract import extract
-from app.agent.intents import IntentKind, box_named, detect_intent, is_scam_signal
+from app.agent.intents import IntentKind, box_named, detect_intent, is_scam_signal, names_a_form
 from app.agent.planner import Plan, plan
 from app.agent.state_machine import Step, next_step
 from app.agent.strings import t
 from app.agent.yesno import is_yes_or_no_word
 from app.clock import today as india_today
+from app.agent.yesno import YesNo, read_yes_no
 from app.db.models import Awaiting, DeliveryRecord, SessionState
 from app.db.store import SessionStore
 from app.forms.models import (
     AgentState,
     FieldDef,
+    FieldType,
     FieldValue,
     InputSource,
     Language,
@@ -388,8 +392,29 @@ class ConversationEngine(
             field_type=current.type if current else None,
             expecting_yes_no=self._needs_confirm(s, step),
         )
-        if intent.kind is IntentKind.CHANGE_FORM and s.consent:
-            self._restart_choice(s, turn)
+        bank_box = (
+            self._bank_box(s, pack, p)
+            if intent.kind is IntentKind.CHANGE_FORM and s.consent and not names_a_form(text)
+            else None
+        )
+        if bank_box is not None:
+            # "બેંક બદલો" in the middle of a form: the bank box of this form (or its IFSC
+            # code), changed on the spot. Only "ફોર્મ બદલો" starts the choice again: the
+            # whole form was thrown away when an IFSC code was refused (test call, 12 Dec 2026).
+            if not self._correction_with_value(s, pack, bank_box, text, src, turn):
+                self._correct(s, pack, bank_box, turn, text, p, step)
+        elif intent.kind is IntentKind.CHANGE_FORM and s.consent:
+            underway = step.state in (
+                AgentState.FILLING, AgentState.OPTIONAL_PICK, AgentState.SECTION_READ_BACK, AgentState.FINAL_CONFIRM
+            )
+            if underway and any(v not in (None, "") for v in s.values.values()) and s.awaiting is not Awaiting.LEAVE_FORM:
+                # Answers of a form still being filled are never thrown away on two words:
+                # a yes first. A refused or finished form is left at once.
+                s.awaiting = Awaiting.LEAVE_FORM
+                turn.say(t("leave_form_ask", s.language))
+                turn.ask = False
+            else:
+                self._restart_choice(s, turn)
         elif intent.kind is IntentKind.STOP:
             s.paused = True
             turn.say(t("stopped", s.language))
@@ -473,6 +498,16 @@ class ConversationEngine(
         if s.awaiting is Awaiting.BOX_GUESS and pack is not None:
             self._hear_box_guess(s, pack, p, step, text, turn)
             return
+        if s.awaiting is Awaiting.LEAVE_FORM:
+            s.awaiting = Awaiting.NOTHING
+            yn = read_yes_no(text)
+            if yn is YesNo.YES:
+                self._restart_choice(s, turn)
+                return
+            if yn is YesNo.NO:
+                turn.say(t("form_kept", s.language))
+                return
+            # Neither: the words are an answer to the question that was open.
         name = ANSWER_HANDLERS.get(step.state)
         if name is not None:
             getattr(self, name)(s, pack, p, step, text, src, turn)
@@ -513,6 +548,18 @@ class ConversationEngine(
     def _field(pack: FormPack | None, field_id: str | None) -> FieldDef | None:
         return pack.fieldmap.get(field_id) if pack is not None and field_id else None
 
+    def _bank_box(self, s: SessionState, pack: FormPack | None, p: Plan | None) -> str | None:
+        """The box a "change the bank" means in this form: the bank name the customer
+        gave, else the IFSC code. None for a form with neither (its bank is the form's)."""
+        boxes = self._correctable(s, pack, p)
+        named = [f for f in boxes if f.type is not FieldType.IFSC and re.search(r"(^|_)bank(_name)?$", f.id)]
+        codes = [f for f in boxes if f.type is FieldType.IFSC]
+        for group in (named, codes):
+            if group:
+                filled = [f for f in group if s.values.get(f.id) not in (None, "")]
+                return (filled or group)[0].id
+        return None
+
     @staticmethod
     def _correctable(s: SessionState, pack: FormPack | None, p: Plan | None) -> list[FieldDef]:
         if pack is None or p is None:
@@ -545,8 +592,8 @@ class ConversationEngine(
     def _needs_confirm(s: SessionState, step: Step) -> bool:
         if s.awaiting is Awaiting.FIELD_CHOICE:
             return False  # the agent asks "which box?": a box name is the answer, not yes or no
-        if s.awaiting is Awaiting.BOX_GUESS:
-            return True  # "do you want to change <box>?"
+        if s.awaiting in (Awaiting.BOX_GUESS, Awaiting.LEAVE_FORM):
+            return True  # "do you want to change <box>?", "erase everything for another form?"
         if step.state is AgentState.EXPLAIN_PRODUCT:
             # "Open this account?" / "join this scheme?" is a yes or a no; where the branch
             # is (city, town or village) is not. A caller could not press 1 or 2 here.

@@ -49,7 +49,9 @@ def test_change_form_forgets_everything_that_belonged_to_the_old_form() -> None:
     state.explained = True
     engine.store.save(state)
 
-    r = engine.run_turn(sid, "change form", None, "typed")
+    asked = engine.run_turn(sid, "change form", None, "typed")
+    assert asked.needs_confirm and engine.get(sid).values  # a yes before the answers go
+    r = engine.run_turn(sid, "yes", None, "typed")
     after = engine.get(sid)
     assert r.state in {AgentState.BANK_PICK, AgentState.SERVICE_PICK}
     assert after.form_id is None and after.service_id is None

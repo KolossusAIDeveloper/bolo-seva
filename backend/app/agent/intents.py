@@ -109,6 +109,15 @@ _FORM_WORDS = {
         "बँक", "बॅंक", "अर्ज",  # Marathi
     ])
 }
+# Only the bank: during a form, "બેંક બદલો" is the bank box of that form, not another form.
+_BANK_WORDS = {t[0] for t in _phrases(["બેંક", "બેન્ક", "बैंक", "बँक", "बॅंक", "bank"])}
+
+
+def names_a_form(text: str) -> bool:
+    """True when the words ask for another form or service, not just another bank: "ફોર્મ બદલો"."""
+    return bool((_FORM_WORDS - _BANK_WORDS) & set(tokens(text)))
+
+
 _OTHER_WORDS = {
     t[0]
     for t in _phrases([

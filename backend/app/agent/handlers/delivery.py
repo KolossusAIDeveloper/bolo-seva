@@ -119,12 +119,13 @@ class DeliveryMixin:
             if yn is YesNo.YES or (given is not None and given == s.delivery_to):
                 self._deliver_send(s, turn)
             elif yn is YesNo.NO:
-                if s.delivery_stage == "confirm_to":
-                    s.delivery_to = None
-                    s.delivery_stage = "ask_to"  # that was not the right one: ask for it again
-                else:
-                    s.delivery_stage = "done"
-                    turn.say(t("deliver_declined", lang))
+                if s.delivery_stage == "offer" and whatsapp:
+                    # "No" to the number on the form is not "no" to WhatsApp: the form may go
+                    # to a son's or a neighbour's phone. Another number is asked; a second
+                    # "no" then means nothing is sent.
+                    turn.say(t("deliver_other_number", lang))
+                s.delivery_to = None
+                s.delivery_stage = "ask_to"  # that was not the right one: ask for another
             else:
                 turn.say(t("yes_no_unclear", lang))
             return

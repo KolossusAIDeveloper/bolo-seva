@@ -159,7 +159,8 @@ def test_the_queue_does_not_survive_a_change_of_form() -> None:
     engine, sid = _bob_engine("all_explicit")
     engine.run_turn(sid, "12 Gandhi Road, Anand 388001", None, "typed")
     assert engine.get(sid).pending_queue  # Waiting for the address's yes.
-    r = engine.run_turn(sid, "change form", None, "typed")
+    engine.run_turn(sid, "change form", None, "typed")
+    r = engine.run_turn(sid, "yes", None, "typed")
     assert engine.get(sid).pending_queue == []
     assert r.state in {AgentState.BANK_PICK, AgentState.SERVICE_PICK}
 

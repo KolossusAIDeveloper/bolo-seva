@@ -104,10 +104,26 @@ def test_the_agent_offers_the_customers_own_number_and_sends_on_a_yes(client) ->
     assert "delivery" in [e.kind for e in state.audit]
 
 
-def test_no_means_no_send_and_the_download_remains(client) -> None:
+def test_no_to_the_number_asks_for_another_number(client) -> None:
+    """"No" to the number on the form is not "no" to WhatsApp: another number is asked."""
     wa = RecordingWhatsApp()
     _use(client, whatsapp=wa)
     sid, _ = _to_the_final_yes(client)
+    body = _say(client, sid, "no")
+    assert wa.sent == [] and body["state"] != "RENDER_PDF"
+    assert t("deliver_other_number", Language.EN) in body["agent_text"]
+    assert t("deliver_ask_mobile", Language.EN) in body["agent_text"]
+    body = _say(client, sid, "98250 12345")
+    assert "9 8 2 5 0 1 2 3 4 5" in body["agent_text"] and wa.sent == []  # read back before use
+    _say(client, sid, "yes")
+    assert len(wa.sent) == 1
+
+
+def test_no_twice_means_no_send_and_the_download_remains(client) -> None:
+    wa = RecordingWhatsApp()
+    _use(client, whatsapp=wa)
+    sid, _ = _to_the_final_yes(client)
+    _say(client, sid, "no")
     body = _say(client, sid, "no")
     assert body["state"] == "RENDER_PDF" and wa.sent == []
     assert t("deliver_declined", Language.EN) in body["agent_text"]

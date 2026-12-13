@@ -57,7 +57,11 @@ export const CHARS_PER_SECOND = 13;
 export function readingAt(marks: ReadMark[], textLength: number, elapsedMs: number, rate = 1): string | null {
   if (!marks.length || textLength <= 0) return null;
   const said = (elapsedMs / 1000) * CHARS_PER_SECOND * rate;
-  const frac = said / textLength;
+  return readingAtFraction(marks, said / textLength);
+}
+
+/** The box being read when the voice is `frac` (0..1) of the way through the sentence. */
+export function readingAtFraction(marks: ReadMark[], frac: number): string | null {
   let current: string | null = null;
   for (const m of marks) {
     if (m.at <= frac) current = m.field;

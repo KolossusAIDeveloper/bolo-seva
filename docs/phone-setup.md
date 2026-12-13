@@ -41,6 +41,11 @@ the app's voice back to the caller.
 
 Trial account limits:
 
+- **Calling a trial account:** the app list shows a shared **TRIAL NUMBER** and a
+  **Pin** next to your flow. Call the trial number, type the PIN and `#`, and
+  Exotel puts the call into your flow. Calling your own ExoPhone directly may
+  only ring: no call reaches Exotel's logs and nothing reaches Bolo Seva
+  (seen on a new trial account, 13 December 2026).
 - Only your verified mobile can call the number.
 - The trial comes with free credits; each call uses a little. 150 credits is a
   few dozen minutes, not a day: before a finale, dial the number from the phone
