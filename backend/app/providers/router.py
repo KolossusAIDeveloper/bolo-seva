@@ -56,7 +56,7 @@ DEFAULT_CHAINS: dict[str, tuple[str, ...]] = {
     # "local" speaks anything else with a small model in this process. Neither
     # needs a key, and with no baked audio and no model on disk both support no
     # language and are skipped, so a fresh clone behaves as it always did.
-    "stt": ("sarvam", "openai", "hosted", "browser"),
+    "stt": ("proxy", "sarvam", "openai", "hosted", "browser"),
     "tts": ("sarvam", "openai", "hosted", "prebaked", "local", "browser"),
     "llm": ("openai", "sarvam", "rules"),
     "ocr": ("openai", "fixture"),
@@ -345,6 +345,7 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.stt.gnani import GnaniStt
     from app.providers.stt.mock import MockStt
     from app.providers.stt.openai import OpenAiStt
+    from app.providers.stt.proxy import ProxyStt
     from app.providers.stt.sarvam import SarvamStt
     from app.providers.tts.browser import BrowserTts
     from app.providers.tts.gnani import GnaniTts
@@ -355,6 +356,7 @@ def default_registry() -> dict[tuple[str, str], ProviderFactory]:
     from app.providers.tts.sarvam import SarvamTts
 
     classes: list[type[ProviderBase]] = [
+        ProxyStt,
         SarvamStt,
         GnaniStt,
         OpenAiStt,
