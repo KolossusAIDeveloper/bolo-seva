@@ -62,8 +62,11 @@ RUN apt-get update \
 
 # Copy Evolution API from official image (includes dist/, prisma/, node_modules/)
 COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
-# Log Evolution API structure to help debug startup
-RUN echo "=== Evolution API structure ===" && ls /evolution/ && echo "=== Prisma files ===" && find /evolution/prisma -name '*.prisma' 2>/dev/null || echo "no prisma dir" && echo "=== Package.json scripts ===" && node -e "const p=require('/evolution/package.json'); console.log(JSON.stringify(p.scripts,null,2))" 2>/dev/null || true
+# Confirm what start scripts and dist files are available
+RUN echo "=== Evolution API structure ===" && ls /evolution/ \
+    && echo "=== Prisma schemas ===" && find /evolution/prisma -name '*.prisma' 2>/dev/null || true \
+    && echo "=== Package scripts ===" && node -e "const p=require('/evolution/package.json'); console.log(JSON.stringify(p.scripts,null,2))" 2>/dev/null || true \
+    && echo "=== dist/main.js ===" && ls -lh /evolution/dist/main.js 2>/dev/null || echo "dist/main.js not found"
 
 # PostgreSQL init script for Evolution API
 COPY init-postgres.sh /init-postgres.sh
@@ -96,7 +99,8 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 EXPOSE 8080
 
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY start-evolution.sh /start-evolution.sh
+RUN chmod +x /entrypoint.sh /start-evolution.sh
 
 # Give the container 120s to become healthy — postgres init + Evolution API startup takes ~30-60s
 HEALTHCHECK --interval=15s --timeout=10s --start-period=120s --retries=5 \
