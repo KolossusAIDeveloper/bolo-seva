@@ -104,7 +104,7 @@ EXPOSE 8080
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-HEALTHCHECK --interval=20s --timeout=10s --start-period=120s --retries=5 \
+HEALTHCHECK --interval=30s --timeout=15s --start-period=300s --retries=10 \
     CMD curl -sf http://localhost:8080/healthz || exit 1
 
 CMD ["/entrypoint.sh"]
