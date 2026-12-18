@@ -6,8 +6,8 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Full stack — Python backend + Evolution API + PostgreSQL + nginx
-FROM node:20-slim
+# Stage 2: Python backend + Node.js + Evolution API (SQLite) + nginx
+FROM python:3.13-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -49,10 +49,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     EVOLUTION_INSTANCE=pragnesh \
     AUTHENTICATION_API_KEY=f0c136c75650029bd6875bb49f97ad2c135ee1d01edb4e80 \
     SERVER_URL=https://bolo-seva-f444b1.kolossusai.cloud \
-    DATABASE_ENABLED=true \
-    DATABASE_PROVIDER=postgresql \
-    DATABASE_CONNECTION_URI=postgresql://evolution:evopass123@127.0.0.1:5432/evolution?schema=public \
-    DATABASE_CONNECTION_CLIENT_NAME=bolo_seva \
+    DATABASE_PROVIDER=sqlite \
+    DATABASE_ENABLED=false \
     CACHE_REDIS_ENABLED=false \
     CACHE_LOCAL_ENABLED=true \
     CONFIG_SESSION_PHONE_CLIENT=Bolo\ Seva \
@@ -60,27 +58,25 @@ ENV DEBIAN_FRONTEND=noninteractive \
     DEL_INSTANCE=false \
     PORT=8081
 
-# Install system deps: PostgreSQL, Python, nginx, supervisor, fonts, tesseract
+# Install Node.js 20, nginx, supervisor, fonts, tesseract
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql postgresql-client \
-    python3 python3-pip python3-venv \
-    nginx \
-    supervisor \
-    util-linux \
-    fonts-lohit-gujr fonts-lohit-deva \
-    tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
-    curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /var/run/postgresql && chown postgres:postgres /var/run/postgresql
+    curl ca-certificates gnupg \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends \
+       nodejs \
+       nginx \
+       supervisor \
+       fonts-lohit-gujr fonts-lohit-deva \
+       tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy Evolution API from official image
 COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
-RUN ls -lh /evolution/dist/main.js
 
 # Install Python deps
 WORKDIR /srv
 COPY backend/requirements.txt .
-RUN python3 -m pip install --break-system-packages -r requirements.txt
+RUN pip install -r requirements.txt
 
 # Copy backend app
 COPY backend/app ./app
@@ -96,7 +92,7 @@ RUN sed -i 's|server backend:8000;|server 127.0.0.1:8000;|g' /etc/nginx/nginx.co
     sed -i 's|proxy_set_header Host bolo-evolution.kolossusai.cloud;|proxy_set_header Host localhost;|g' /etc/nginx/nginx.conf
 
 # Create data dirs
-RUN mkdir -p /srv/data /srv/data/voice /var/log/supervisor /var/run/postgresql
+RUN mkdir -p /srv/data /srv/data/voice /var/log/supervisor /evolution/instances
 
 # Supervisord config
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
