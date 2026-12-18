@@ -17,7 +17,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_ENV=production \
     PRIMARY_LANGUAGE=gu-IN \
     HOSTED_SPEECH_URL=off \
-    TELEPHONY_PROVIDER=exotel
+    TELEPHONY_PROVIDER=exotel \
+    STT_CHAIN=sarvam,browser \
+    TTS_CHAIN=sarvam,browser
 
 # Install nginx, supervisor, fonts, tesseract
 RUN apt-get update \
