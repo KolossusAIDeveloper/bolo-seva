@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Python backend + nginx + supervisord in one container
+# Stage 2: Python backend + nginx + supervisord + Evolution API + PostgreSQL in one container
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -43,18 +43,29 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     EMAIL_FROM=pragneshwork28@gmail.com \
     EMAIL_FROM_NAME=Bolo\ Seva \
     WHATSAPP_PROVIDER=evolution \
-    EVOLUTION_API_URL=http://host.docker.internal:8081 \
+    EVOLUTION_API_URL=http://127.0.0.1:8081 \
     EVOLUTION_API_KEY=f0c136c75650029bd6875bb49f97ad2c135ee1d01edb4e80 \
     EVOLUTION_INSTANCE=pragnesh
 
-# Install nginx, supervisor, fonts, tesseract
+# Install nginx, supervisor, fonts, tesseract, Node.js, PostgreSQL
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        nginx \
        supervisor \
        fonts-lohit-gujr fonts-lohit-deva \
        tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
+       postgresql postgresql-client \
+       curl ca-certificates gnupg \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
+
+# Copy Evolution API from official image
+COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
+
+# PostgreSQL init script for Evolution API
+COPY deploy/evolution/init-postgres.sh /init-postgres.sh
+RUN chmod +x /init-postgres.sh
 
 # Install Python deps
 WORKDIR /srv
@@ -82,4 +93,7 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 EXPOSE 8080
 
-CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+COPY deploy/evolution/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+CMD ["/entrypoint.sh"]
