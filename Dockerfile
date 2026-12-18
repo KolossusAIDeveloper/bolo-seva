@@ -96,4 +96,8 @@ EXPOSE 8080
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
+# Give the container 120s to become healthy — postgres init + Evolution API startup takes ~30-60s
+HEALTHCHECK --interval=15s --timeout=10s --start-period=120s --retries=5 \
+    CMD curl -sf http://localhost:8080/healthz || exit 1
+
 CMD ["/entrypoint.sh"]
