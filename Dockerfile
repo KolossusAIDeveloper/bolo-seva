@@ -60,7 +60,7 @@ RUN apt-get update \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Evolution API from official image
+# Copy Evolution API from official image (includes dist/, prisma/, node_modules/)
 COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
 
 # PostgreSQL init script for Evolution API
