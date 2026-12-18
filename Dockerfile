@@ -62,6 +62,8 @@ RUN apt-get update \
 
 # Copy Evolution API from official image (includes dist/, prisma/, node_modules/)
 COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
+# Log Evolution API structure to help debug startup
+RUN echo "=== Evolution API structure ===" && ls /evolution/ && echo "=== Prisma files ===" && find /evolution/prisma -name '*.prisma' 2>/dev/null || echo "no prisma dir" && echo "=== Package.json scripts ===" && node -e "const p=require('/evolution/package.json'); console.log(JSON.stringify(p.scripts,null,2))" 2>/dev/null || true
 
 # PostgreSQL init script for Evolution API
 COPY init-postgres.sh /init-postgres.sh
