@@ -6,10 +6,11 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Python backend + nginx + supervisord only (Evolution API is a separate service)
-FROM python:3.13-slim
+# Stage 2: Full stack — Python backend + Evolution API + PostgreSQL + nginx
+FROM node:20-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -43,41 +44,59 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     EMAIL_FROM=pragneshwork28@gmail.com \
     EMAIL_FROM_NAME=Bolo\ Seva \
     WHATSAPP_PROVIDER=evolution \
-    EVOLUTION_API_URL=https://bolo-evolution.kolossusai.cloud \
+    EVOLUTION_API_URL=http://127.0.0.1:8081 \
     EVOLUTION_API_KEY=f0c136c75650029bd6875bb49f97ad2c135ee1d01edb4e80 \
-    EVOLUTION_INSTANCE=pragnesh
+    EVOLUTION_INSTANCE=pragnesh \
+    AUTHENTICATION_API_KEY=f0c136c75650029bd6875bb49f97ad2c135ee1d01edb4e80 \
+    SERVER_URL=https://bolo-seva-f444b1.kolossusai.cloud \
+    DATABASE_ENABLED=true \
+    DATABASE_PROVIDER=postgresql \
+    DATABASE_CONNECTION_URI=postgresql://evolution:evopass123@127.0.0.1:5432/evolution?schema=public \
+    DATABASE_CONNECTION_CLIENT_NAME=bolo_seva \
+    CACHE_REDIS_ENABLED=false \
+    CACHE_LOCAL_ENABLED=true \
+    CONFIG_SESSION_PHONE_CLIENT=Bolo\ Seva \
+    LOG_LEVEL=ERROR,WARN,INFO \
+    DEL_INSTANCE=false \
+    PORT=8081
 
-# Install nginx, supervisor, fonts, tesseract only — no Node.js, no PostgreSQL
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-       nginx \
-       supervisor \
-       fonts-lohit-gujr fonts-lohit-deva \
-       tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
-       curl ca-certificates \
+# Install system deps: PostgreSQL, Python, nginx, supervisor, fonts, tesseract
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    postgresql postgresql-client \
+    python3 python3-pip python3-venv \
+    nginx \
+    supervisor \
+    fonts-lohit-gujr fonts-lohit-deva \
+    tesseract-ocr tesseract-ocr-hin tesseract-ocr-guj tesseract-ocr-mar \
+    curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Copy Evolution API from official image
+COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
+RUN ls -lh /evolution/dist/main.js
 
 # Install Python deps
 WORKDIR /srv
 COPY backend/requirements.txt .
-RUN pip install -r requirements.txt
+RUN python3 -m pip install --break-system-packages -r requirements.txt
 
 # Copy backend app
 COPY backend/app ./app
 COPY backend/scripts ./scripts
 
-# Copy built frontend into nginx html dir
+# Copy built frontend
 COPY --from=frontend-build /app/dist/ /usr/share/nginx/html/
 
-# Nginx config
+# Nginx config — proxy /evolution/ to internal Evolution API on 8081
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
-RUN sed -i 's|server backend:8000;|server 127.0.0.1:8000;|g' /etc/nginx/nginx.conf
+RUN sed -i 's|server backend:8000;|server 127.0.0.1:8000;|g' /etc/nginx/nginx.conf && \
+    sed -i 's|proxy_pass https://bolo-evolution.kolossusai.cloud/;|proxy_pass http://127.0.0.1:8081/;|g' /etc/nginx/nginx.conf && \
+    sed -i 's|proxy_set_header Host bolo-evolution.kolossusai.cloud;|proxy_set_header Host localhost;|g' /etc/nginx/nginx.conf
 
-# Create data dir
-RUN mkdir -p /srv/data /srv/data/voice
+# Create data dirs
+RUN mkdir -p /srv/data /srv/data/voice /var/log/supervisor /var/run/postgresql
 
-# Supervisord config (no postgres, no evolution programs)
-RUN mkdir -p /var/log/supervisor
+# Supervisord config
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 EXPOSE 8080
@@ -85,7 +104,7 @@ EXPOSE 8080
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-HEALTHCHECK --interval=15s --timeout=10s --start-period=60s --retries=5 \
+HEALTHCHECK --interval=20s --timeout=10s --start-period=120s --retries=5 \
     CMD curl -sf http://localhost:8080/healthz || exit 1
 
 CMD ["/entrypoint.sh"]
