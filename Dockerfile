@@ -16,10 +16,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PUBLIC_BASE_URL=https://bolo-seva-f444b1.kolossusai.cloud \
     APP_ENV=production \
     PRIMARY_LANGUAGE=gu-IN \
-    HOSTED_SPEECH_URL=off \
+    HOSTED_SPEECH_URL=https://bolo-seva-api.vercel.app \
     TELEPHONY_PROVIDER=exotel \
-    STT_CHAIN=sarvam,browser \
-    TTS_CHAIN=sarvam,browser
+    STT_CHAIN=sarvam,hosted,browser \
+    TTS_CHAIN=sarvam,hosted,browser
 
 # Install nginx, supervisor, fonts, tesseract
 RUN apt-get update \
