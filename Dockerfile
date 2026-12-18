@@ -12,7 +12,12 @@ FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PUBLIC_BASE_URL=https://bolo-seva-f444b1.kolossusai.cloud \
+    APP_ENV=production \
+    PRIMARY_LANGUAGE=gu-IN \
+    HOSTED_SPEECH_URL=off \
+    TELEPHONY_PROVIDER=exotel
 
 # Install nginx, supervisor, fonts, tesseract
 RUN apt-get update \
