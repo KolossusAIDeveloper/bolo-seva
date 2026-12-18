@@ -64,7 +64,7 @@ RUN apt-get update \
 COPY --from=evoapicloud/evolution-api:latest /evolution /evolution
 
 # PostgreSQL init script for Evolution API
-COPY deploy/evolution/init-postgres.sh /init-postgres.sh
+COPY init-postgres.sh /init-postgres.sh
 RUN chmod +x /init-postgres.sh
 
 # Install Python deps
@@ -93,7 +93,7 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 EXPOSE 8080
 
-COPY deploy/evolution/entrypoint.sh /entrypoint.sh
+COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 CMD ["/entrypoint.sh"]
